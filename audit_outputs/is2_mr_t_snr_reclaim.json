@@ -1,0 +1,107 @@
+{
+  "spec_id": "mr_t_snr_reclaim",
+  "title": "Mr. T 收盘价 SnR：4H 收盘突破定方向，1H 吞没开盘价为关键位，15m 假突破收回",
+  "hypers": {
+    "swing_pivot_len": 4,
+    "stop_buffer_atr_mult": 0.5,
+    "remainder_target_R": 4.0,
+    "key_engulf_timeframe": "1H"
+  },
+  "n_candidates": 346,
+  "n_signals": 346,
+  "n_make_signal_skipped": 0,
+  "diag": {
+    "no_dir": 2008,
+    "key_replaced": 50960,
+    "const_raw_d<0.008": 2904,
+    "signal": 443,
+    "sweep_ttl": 166,
+    "dup_key": 378,
+    "flow_short_crowded_funding_lt_p10": 234,
+    "flow_long_crowded_funding_gt_p90": 124,
+    "btc_lock": 22588,
+    "no_key_side": 40,
+    "raw": 443,
+    "after_rs_select": 346
+  },
+  "elapsed_s": 4.6,
+  "n_degraded_signals": 346,
+  "missing_counts": {
+    "OI": 346,
+    "degraded_signals": 346
+  },
+  "flow_stats": {
+    "calls": 4083,
+    "allow": 3725,
+    "reject": 358,
+    "degraded_oi": 4083,
+    "degraded_cvd": 0,
+    "degraded_funding": 0,
+    "all_missing_inconclusive": 0,
+    "reject_crowding": 358,
+    "reject_oi_cvd_combo": 0
+  },
+  "metrics": {
+    "label": "IS:mr_t_snr_reclaim",
+    "n_closed": 303,
+    "n_open_end": 2,
+    "n_rejected": 41,
+    "n_signals_filled_events": 305,
+    "expectancy_R": -0.13283658368316834,
+    "profit_factor": 0.7803819240075477,
+    "profit_factor_numeric": 0.7803819240075477,
+    "max_dd_R": 54.00474595340003,
+    "max_dd_usd": 5400.474595340003,
+    "sum_pnl_usd": -4024.9484856000004,
+    "sum_R": -40.249484856,
+    "n_wins": 102,
+    "n_losses": 201,
+    "n_flats": 0,
+    "win_rate": 0.33663366336633666,
+    "avg_win_R": 1.4021654875127454,
+    "avg_loss_R": -0.911792858618408,
+    "fees_usd": 2058.17039895,
+    "funding_usd": -68.14617955,
+    "realized_pnl_usd_engine": -5057.49032925,
+    "equity_end": 44870.42260942,
+    "coins_traded": [
+      "AAVE",
+      "ADA",
+      "AVAX",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "HYPE",
+      "LINK",
+      "SOL",
+      "XRP",
+      "ZEC"
+    ],
+    "n_coins_traded": 12,
+    "n_coins_positive": 4,
+    "pos_coin_fraction": 0.3333333333333333,
+    "pnl_by_coin": {
+      "AAVE": -1131.8596,
+      "ADA": 392.2227,
+      "AVAX": 449.6072,
+      "BNB": -100.8474,
+      "BTC": -375.7736,
+      "DOGE": 196.3379,
+      "ETH": -313.3589,
+      "HYPE": -1080.9923,
+      "LINK": -551.2524,
+      "SOL": -599.367,
+      "XRP": 259.6606,
+      "ZEC": -1169.3257
+    },
+    "reject_reasons_top": {
+      "correlated_exposure": 16,
+      "same_side_risk_hard_cap": 13,
+      "same_logic_risk_cap": 12
+    },
+    "engine_notes": [
+      "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+    ]
+  }
+}

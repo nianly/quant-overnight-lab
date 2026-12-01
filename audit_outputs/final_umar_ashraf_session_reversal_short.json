@@ -1,0 +1,364 @@
+{
+  "spec_id": "umar_ashraf_session_reversal_short",
+  "title": "Umar Ashraf 时段顶部反转：开盘上冲量能衰竭、在供给位被打回后做空",
+  "hypers_locked": {
+    "session_mode": "us_equity_open",
+    "min_gap_pct": 0.0005,
+    "supply_lookback_days": 7,
+    "remainder_target_R": 2.5
+  },
+  "is_source_file": "audit_outputs/is3_umar_ashraf_session_reversal_short.json",
+  "IS": {
+    "n_signals": 8,
+    "n_degraded_signals": 8,
+    "missing_counts": {
+      "OI": 8,
+      "degraded_signals": 8
+    },
+    "flow_stats": {
+      "calls": 68,
+      "allow": 66,
+      "reject": 2,
+      "degraded_oi": 68,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 2,
+      "reject_oi_cvd_combo": 0
+    },
+    "diag": {
+      "no_prior_session": 24,
+      "no_drying_rally": 3352,
+      "rangebound": 352,
+      "const_raw_d<0.008": 54,
+      "no_gap": 32,
+      "gap_down_chase_skip": 4,
+      "signal": 12,
+      "btc_lock": 2718,
+      "flow_short_crowded_funding_lt_p10": 2,
+      "raw": 12,
+      "after_rs_select": 8
+    },
+    "metrics": {
+      "label": "IS:umar_ashraf_session_reversal_short",
+      "n_closed": 8,
+      "n_open_end": 0,
+      "n_rejected": 0,
+      "n_signals_filled_events": 8,
+      "expectancy_R": 0.3302594313625,
+      "profit_factor": 1.5899419134246922,
+      "profit_factor_numeric": 1.5899419134246922,
+      "max_dd_R": 2.6912713597,
+      "max_dd_usd": 269.12713597,
+      "sum_pnl_usd": 264.20754509,
+      "sum_R": 2.6420754509,
+      "n_wins": 3,
+      "n_losses": 5,
+      "n_flats": 0,
+      "win_rate": 0.375,
+      "avg_win_R": 2.3735367851333335,
+      "avg_loss_R": -0.8957069809,
+      "fees_usd": 60.13928487,
+      "funding_usd": 0.09434608,
+      "realized_pnl_usd_engine": 234.0717264,
+      "equity_end": 50234.0717264,
+      "coins_traded": [
+        "ADA",
+        "DOGE",
+        "HYPE",
+        "LINK",
+        "SOL",
+        "XRP",
+        "ZEC"
+      ],
+      "n_coins_traded": 7,
+      "n_coins_positive": 3,
+      "pos_coin_fraction": 0.42857142857142855,
+      "pnl_by_coin": {
+        "ADA": 242.2776,
+        "DOGE": -88.3788,
+        "HYPE": -91.6292,
+        "LINK": 237.1002,
+        "SOL": 144.2304,
+        "XRP": -89.0451,
+        "ZEC": -90.3476
+      },
+      "reject_reasons_top": {},
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "OOS": {
+    "n_candidates": 4,
+    "n_signals": 4,
+    "n_degraded_signals": 3,
+    "missing_counts": {
+      "OI": 3,
+      "degraded_signals": 3
+    },
+    "flow_stats": {
+      "calls": 37,
+      "allow": 33,
+      "reject": 4,
+      "degraded_oi": 30,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 3,
+      "reject_oi_cvd_combo": 1
+    },
+    "diag": {
+      "no_prior_session": 24,
+      "no_gap": 49,
+      "gap_down_chase_skip": 6,
+      "no_drying_rally": 2042,
+      "const_raw_d<0.008": 26,
+      "rangebound": 233,
+      "flow_short_crowded_funding_lt_p10": 3,
+      "btc_lock": 719,
+      "signal": 7,
+      "flow_reject_short_Q1_and_cvd_not_ok": 1,
+      "raw": 7,
+      "after_rs_select": 4
+    },
+    "metrics": {
+      "label": "OOS:umar_ashraf_session_reversal_short",
+      "n_closed": 4,
+      "n_open_end": 0,
+      "n_rejected": 0,
+      "n_signals_filled_events": 4,
+      "expectancy_R": -0.07174845144999997,
+      "profit_factor": 0.8944341987794916,
+      "profit_factor_numeric": 0.8944341987794916,
+      "max_dd_R": 2.7186248054,
+      "max_dd_usd": 271.86248054000004,
+      "sum_pnl_usd": -28.699380579999982,
+      "sum_R": -0.28699380579999967,
+      "n_wins": 1,
+      "n_losses": 3,
+      "n_flats": 0,
+      "win_rate": 0.25,
+      "avg_win_R": 2.4316309996000003,
+      "avg_loss_R": -0.9062082684666667,
+      "fees_usd": 26.30365457,
+      "funding_usd": 2.25492875,
+      "realized_pnl_usd_engine": -41.84720321,
+      "equity_end": 49958.15279679,
+      "coins_traded": [
+        "ADA",
+        "SOL",
+        "ZEC"
+      ],
+      "n_coins_traded": 3,
+      "n_coins_positive": 1,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "ADA": -88.2389,
+        "SOL": 243.1631,
+        "ZEC": -183.6236
+      },
+      "reject_reasons_top": {},
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "OOS_1_5x": {
+    "metrics": {
+      "label": "OOS_1.5x:umar_ashraf_session_reversal_short",
+      "n_closed": 4,
+      "n_open_end": 0,
+      "n_rejected": 0,
+      "n_signals_filled_events": 4,
+      "expectancy_R": -0.06557898627499992,
+      "profit_factor": 0.9001757563124217,
+      "profit_factor_numeric": 0.9001757563124217,
+      "max_dd_R": 2.6277779366,
+      "max_dd_usd": 262.77779366,
+      "sum_pnl_usd": -26.231594509999994,
+      "sum_R": -0.2623159450999998,
+      "n_wins": 1,
+      "n_losses": 3,
+      "n_flats": 0,
+      "win_rate": 0.25,
+      "avg_win_R": 2.3654619915,
+      "avg_loss_R": -0.8759259788666666,
+      "fees_usd": 25.42470425,
+      "funding_usd": 2.19121603,
+      "realized_pnl_usd_engine": -38.94041258,
+      "equity_end": 49961.05958742,
+      "coins_traded": [
+        "ADA",
+        "SOL",
+        "ZEC"
+      ],
+      "n_coins_traded": 3,
+      "n_coins_positive": 1,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "ADA": -84.4898,
+        "SOL": 236.5462,
+        "ZEC": -178.288
+      },
+      "reject_reasons_top": {},
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "HL_native": {
+    "n_candidates": 3,
+    "n_signals": 3,
+    "n_degraded_signals": 2,
+    "missing_counts": {
+      "OI": 2,
+      "degraded_signals": 2
+    },
+    "flow_stats": {
+      "calls": 34,
+      "allow": 30,
+      "reject": 4,
+      "degraded_oi": 25,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 3,
+      "reject_oi_cvd_combo": 1
+    },
+    "diag": {
+      "no_prior_session": 24,
+      "no_drying_rally": 1909,
+      "const_raw_d<0.008": 25,
+      "rangebound": 163,
+      "no_gap": 14,
+      "btc_lock": 446,
+      "flow_short_crowded_funding_lt_p10": 3,
+      "signal": 5,
+      "gap_down_chase_skip": 1,
+      "flow_reject_short_Q1_and_cvd_not_ok": 1,
+      "raw": 5,
+      "after_rs_select": 3
+    },
+    "metrics": {
+      "label": "HL:umar_ashraf_session_reversal_short",
+      "n_closed": 3,
+      "n_open_end": 0,
+      "n_rejected": 0,
+      "n_signals_filled_events": 3,
+      "expectancy_R": 0.2149518317333333,
+      "profit_factor": 1.3603821304921906,
+      "profit_factor_numeric": 1.3603821304921906,
+      "max_dd_R": 1.7893658998,
+      "max_dd_usd": 178.93658998,
+      "sum_pnl_usd": 64.48554951999999,
+      "sum_R": 0.6448554951999999,
+      "n_wins": 1,
+      "n_losses": 2,
+      "n_flats": 0,
+      "win_rate": 0.3333333333333333,
+      "avg_win_R": 2.434221395,
+      "avg_loss_R": -0.8946829499,
+      "fees_usd": 21.26218115,
+      "funding_usd": 1.78676541,
+      "realized_pnl_usd_engine": 53.83796344,
+      "equity_end": 50053.83796344,
+      "coins_traded": [
+        "ADA",
+        "SOL",
+        "ZEC"
+      ],
+      "n_coins_traded": 3,
+      "n_coins_positive": 1,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "ADA": -86.1643,
+        "SOL": 243.4221,
+        "ZEC": -92.7723
+      },
+      "reject_reasons_top": {},
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "HL_1_5x": {
+    "metrics": {
+      "label": "HL_1.5x:umar_ashraf_session_reversal_short",
+      "n_closed": 3,
+      "n_open_end": 0,
+      "n_rejected": 0,
+      "n_signals_filled_events": 3,
+      "expectancy_R": 0.21536476333333324,
+      "profit_factor": 1.3751616544251375,
+      "profit_factor_numeric": 1.3751616544251375,
+      "max_dd_R": 1.7221757138,
+      "max_dd_usd": 172.21757138,
+      "sum_pnl_usd": 64.60942899999999,
+      "sum_R": 0.6460942899999998,
+      "n_wins": 1,
+      "n_losses": 2,
+      "n_flats": 0,
+      "win_rate": 0.3333333333333333,
+      "avg_win_R": 2.3682700037999997,
+      "avg_loss_R": -0.8610878569,
+      "fees_usd": 20.45569229,
+      "funding_usd": 1.73840823,
+      "realized_pnl_usd_engine": 54.36513931,
+      "equity_end": 50054.36513931,
+      "coins_traded": [
+        "ADA",
+        "SOL",
+        "ZEC"
+      ],
+      "n_coins_traded": 3,
+      "n_coins_positive": 1,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "ADA": -81.8941,
+        "SOL": 236.827,
+        "ZEC": -90.3235
+      },
+      "reject_reasons_top": {},
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "gates": {
+    "all_pass": false,
+    "checks": {
+      "total_trades_ge_50": {
+        "value": 12,
+        "threshold": 50,
+        "pass": false
+      },
+      "oos_trades_ge_18": {
+        "value": 4,
+        "threshold": 18,
+        "pass": false
+      },
+      "oos_expectancy_gt_0.15R": {
+        "value": -0.07174845144999997,
+        "threshold": 0.15,
+        "pass": false
+      },
+      "oos_profit_factor_ge_1.35": {
+        "value": 0.8944341987794916,
+        "threshold": 1.35,
+        "pass": false
+      },
+      "oos_max_dd_le_8R": {
+        "value": 2.7186248054,
+        "threshold": 8.0,
+        "pass": true
+      },
+      "oos_pos_coin_frac_ge_0.5": {
+        "value": 0.3333333333333333,
+        "threshold": 0.5,
+        "pass": false
+      }
+    }
+  },
+  "promoted": false
+}

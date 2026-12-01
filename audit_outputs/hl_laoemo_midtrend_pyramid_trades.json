@@ -1,0 +1,80 @@
+[
+  {
+    "symbol": "AAVE",
+    "side": "long",
+    "signal_id": "laoemo_midtrend_pyramid-AAVE-1791648899999-1261",
+    "entry_time_ms": 1791648900000,
+    "closed_at_ms": 1791840600000,
+    "pnl_usd": -99.05788399,
+    "R": -0.9905788399,
+    "entry_price": 171.70291500000002,
+    "stop_price": 159.72,
+    "tp1_price": 190.20118608899998,
+    "tp2_price": 233.32395362999995
+  },
+  {
+    "symbol": "AVAX",
+    "side": "long",
+    "signal_id": "laoemo_midtrend_pyramid-AVAX-1791674099999-1202",
+    "entry_time_ms": 1791674100000,
+    "closed_at_ms": 1792030500000,
+    "pnl_usd": -98.73949919,
+    "R": -0.9873949919,
+    "entry_price": 10.374593,
+    "stop_price": 9.7644,
+    "tp1_price": 11.32755611485,
+    "tp2_price": 13.543187049499997
+  },
+  {
+    "symbol": "ZEC",
+    "side": "short",
+    "signal_id": "laoemo_midtrend_pyramid-ZEC-1791913499999-1368",
+    "entry_time_ms": 1791913500000,
+    "closed_at_ms": 1792602900000,
+    "pnl_usd": -97.04023048,
+    "R": -0.9704023048,
+    "entry_price": 1206.29835,
+    "stop_price": 1350.0,
+    "tp1_price": 987.7137981125,
+    "tp2_price": 477.2126603749999
+  },
+  {
+    "symbol": "ZEC",
+    "side": "long",
+    "signal_id": "laoemo_midtrend_pyramid-ZEC-1793124899999-1374",
+    "entry_time_ms": 1793124900000,
+    "closed_at_ms": 1794324600000,
+    "pnl_usd": -102.27043011,
+    "R": -1.0227043011,
+    "entry_price": 1296.6240750000002,
+    "stop_price": 1118.7,
+    "tp1_price": 1566.52391743,
+    "tp2_price": 2196.8130581
+  },
+  {
+    "symbol": "SOL",
+    "side": "short",
+    "signal_id": "laoemo_midtrend_pyramid-SOL-1792764899999-145",
+    "entry_time_ms": 1792764900000,
+    "closed_at_ms": 1794537000000,
+    "pnl_usd": 326.53111447,
+    "R": 3.2653111446999996,
+    "entry_price": 104.4838725,
+    "stop_price": 104.4838725,
+    "tp1_price": 97.18891695575,
+    "tp2_price": 80.10638985250002
+  },
+  {
+    "symbol": "AVAX",
+    "side": "short",
+    "signal_id": "laoemo_midtrend_pyramid-AVAX-1792605599999-1040",
+    "entry_time_ms": 1792605600000,
+    "closed_at_ms": 1794704400000,
+    "pnl_usd": 326.64478915,
+    "R": 3.2664478915,
+    "entry_price": 9.937015125,
+    "stop_price": 9.937015125,
+    "tp1_price": 9.026287824955002,
+    "tp2_price": 6.909692749850006
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "extracted_from": {
+    "machine": "Mac mini (d1cddc5d-6a3b-44ea-b900-0e36301f9ef3)",
+    "repo": "/Users/niana/LocalProjects/spider-auto-paper",
+    "primary_file": "spider_trading/connectors/hyperliquid.py",
+    "constant": "DEFAULT_MAJORS",
+    "also_referenced_in": [
+      "spider_trading/connectors/majors_desk_bridge.py (imports DEFAULT_MAJORS; TIER1_MAJORS / DEMOTED_MAJORS subsets)",
+      "scripts/spider_paper_bot.py (API client only; no coin list)",
+      "spider_trading/automatic_paper.py (open restricted to DEFAULT_MAJORS)"
+    ]
+  },
+  "count": 12,
+  "hyperliquid_coins": ["BTC", "ETH", "SOL", "HYPE", "BNB", "XRP", "DOGE", "ADA", "LINK", "AVAX", "AAVE", "ZEC"],
+  "binance_usdtm_map": {
+    "BTC": "BTCUSDT",
+    "ETH": "ETHUSDT",
+    "SOL": "SOLUSDT",
+    "HYPE": "HYPEUSDT",
+    "BNB": "BNBUSDT",
+    "XRP": "XRPUSDT",
+    "DOGE": "DOGEUSDT",
+    "ADA": "ADAUSDT",
+    "LINK": "LINKUSDT",
+    "AVAX": "AVAXUSDT",
+    "AAVE": "AAVEUSDT",
+    "ZEC": "ZECUSDT"
+  },
+  "binance_map_source": "spider_trading/connectors/majors_desk_bridge.py::_fetch_binance_perp_prices — strips a trailing USDT suffix from fapi ticker symbols, so HL coin C maps to CUSDT",
+  "live_verified_2026-11-30": {
+    "hyperliquid_mainnet_meta.universe": "all 12 present",
+    "binance_fapi_v1_exchangeInfo": "all 12 USDT-M contracts status=TRADING"
+  },
+  "tier_split_in_majors_desk_bridge": {
+    "TIER1_MAJORS": ["SOL", "ADA", "LINK", "AVAX", "AAVE", "BTC", "HYPE", "ETH", "XRP"],
+    "DEMOTED_MAJORS": ["DOGE", "ZEC"],
+    "WATCH_remainder_of_DEFAULT_MAJORS": ["BNB"]
+  },
+  "allowed_markets_in_risk_limits_json_has_extra_SUI": ["BTC", "ETH", "SOL", "HYPE", "BNB", "XRP", "DOGE", "ADA", "LINK", "AVAX", "AAVE", "ZEC", "SUI"],
+  "note": "Auto paper open path only accepts DEFAULT_MAJORS (12). SUI is in risk_limits.allowed_markets and CORRELATED_MAJORS but is not one of the 12 scanned majors."
+}

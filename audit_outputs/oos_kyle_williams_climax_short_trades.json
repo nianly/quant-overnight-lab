@@ -1,0 +1,28 @@
+[
+  {
+    "symbol": "XRP",
+    "side": "short",
+    "signal_id": "kyle_williams_climax_short-XRP-1790866799999-0",
+    "entry_time_ms": 1790866800000,
+    "closed_at_ms": 1790867700000,
+    "pnl_usd": -6.66756139,
+    "R": -0.0666756139,
+    "entry_price": 1.4816295,
+    "stop_price": 1.4816295,
+    "tp1_price": 1.47993,
+    "tp2_price": 1.3525817925799999
+  },
+  {
+    "symbol": "ADA",
+    "side": "short",
+    "signal_id": "kyle_williams_climax_short-ADA-1790918099999-1",
+    "entry_time_ms": 1790918100000,
+    "closed_at_ms": 1790920800000,
+    "pnl_usd": 2.85887121,
+    "R": 0.028588712100000004,
+    "entry_price": 0.2547363,
+    "stop_price": 0.2547363,
+    "tp1_price": 0.253688,
+    "tp2_price": 0.24045748136000006
+  }
+]

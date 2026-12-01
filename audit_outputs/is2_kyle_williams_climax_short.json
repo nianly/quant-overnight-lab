@@ -1,0 +1,87 @@
+{
+  "spec_id": "kyle_williams_climax_short",
+  "title": "Kyle Williams 顶部高潮空：多日加速泡沫后天量，按防守线与恐慌线分批做空",
+  "hypers": {
+    "climax_min_return": 0.2,
+    "volume_climax_ratio": 2.0,
+    "tp1_day_drop_fraction": 0.1,
+    "left_probe_risk_frac": 0.3
+  },
+  "n_candidates": 18,
+  "n_signals": 18,
+  "n_make_signal_skipped": 0,
+  "diag": {
+    "n_climax_events": 8,
+    "signal": 21,
+    "dup_setup": 3426,
+    "const_raw_d<0.008": 718,
+    "stop_not_above_entry": 187,
+    "flow_short_crowded_funding_lt_p10": 188,
+    "raw": 21,
+    "after_rs_select": 18
+  },
+  "elapsed_s": 0.78,
+  "n_degraded_signals": 18,
+  "missing_counts": {
+    "OI": 18,
+    "degraded_signals": 18
+  },
+  "flow_stats": {
+    "calls": 4540,
+    "allow": 4352,
+    "reject": 188,
+    "degraded_oi": 4540,
+    "degraded_cvd": 0,
+    "degraded_funding": 0,
+    "all_missing_inconclusive": 0,
+    "reject_crowding": 188,
+    "reject_oi_cvd_combo": 0
+  },
+  "metrics": {
+    "label": "IS:kyle_williams_climax_short",
+    "n_closed": 18,
+    "n_open_end": 0,
+    "n_rejected": 0,
+    "n_signals_filled_events": 18,
+    "expectancy_R": -0.08536450979444445,
+    "profit_factor": 0.13241105661165667,
+    "profit_factor_numeric": 0.13241105661165667,
+    "max_dd_R": 1.6751423310999998,
+    "max_dd_usd": 167.51423310999996,
+    "sum_pnl_usd": -153.65611762999998,
+    "sum_R": -1.5365611763,
+    "n_wins": 4,
+    "n_losses": 14,
+    "n_flats": 0,
+    "win_rate": 0.2222222222222222,
+    "avg_win_R": 0.058627328775,
+    "avg_loss_R": -0.12650503510000002,
+    "fees_usd": 58.35845707,
+    "funding_usd": 0.65558951,
+    "realized_pnl_usd_engine": -182.8071977,
+    "equity_end": 49817.1928023,
+    "coins_traded": [
+      "AAVE",
+      "ADA",
+      "AVAX",
+      "BTC",
+      "LINK",
+      "XRP"
+    ],
+    "n_coins_traded": 6,
+    "n_coins_positive": 1,
+    "pos_coin_fraction": 0.16666666666666666,
+    "pnl_by_coin": {
+      "AAVE": -23.6117,
+      "ADA": -81.0044,
+      "AVAX": -21.721,
+      "BTC": -5.2799,
+      "LINK": -35.5451,
+      "XRP": 13.506
+    },
+    "reject_reasons_top": {},
+    "engine_notes": [
+      "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+    ]
+  }
+}

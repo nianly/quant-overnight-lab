@@ -1,0 +1,13 @@
+{
+  "promoted": [],
+  "killed": [
+    "mr_t_snr_reclaim",
+    "kyle_williams_climax_short",
+    "patrick_till_pbd",
+    "bnf_25d_bias_mean_reversion",
+    "laoemo_midtrend_pyramid",
+    "umar_ashraf_session_reversal_short"
+  ],
+  "source": "/workspace/quant_overnight_lab/04_audit_metrics.json",
+  "locked_specs": "/workspace/quant_overnight_lab/02_strategy_specs_locked.json"
+}

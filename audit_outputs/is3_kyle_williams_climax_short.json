@@ -1,0 +1,83 @@
+{
+  "spec_id": "kyle_williams_climax_short",
+  "title": "Kyle Williams 顶部高潮空：多日加速泡沫后天量，按防守线与恐慌线分批做空",
+  "hypers": {
+    "climax_min_return": 0.3,
+    "volume_climax_ratio": 2.0,
+    "tp1_day_drop_fraction": 0.1,
+    "left_probe_risk_frac": 0.3
+  },
+  "n_candidates": 13,
+  "n_signals": 13,
+  "n_make_signal_skipped": 0,
+  "diag": {
+    "n_climax_events": 5,
+    "signal": 13,
+    "dup_setup": 2240,
+    "const_raw_d<0.008": 329,
+    "stop_not_above_entry": 101,
+    "flow_short_crowded_funding_lt_p10": 163,
+    "raw": 13,
+    "after_rs_select": 13
+  },
+  "elapsed_s": 0.41,
+  "n_degraded_signals": 13,
+  "missing_counts": {
+    "OI": 13,
+    "degraded_signals": 13
+  },
+  "flow_stats": {
+    "calls": 2846,
+    "allow": 2683,
+    "reject": 163,
+    "degraded_oi": 2846,
+    "degraded_cvd": 0,
+    "degraded_funding": 0,
+    "all_missing_inconclusive": 0,
+    "reject_crowding": 163,
+    "reject_oi_cvd_combo": 0
+  },
+  "metrics": {
+    "label": "IS:kyle_williams_climax_short",
+    "n_closed": 12,
+    "n_open_end": 0,
+    "n_rejected": 1,
+    "n_signals_filled_events": 12,
+    "expectancy_R": -0.18184157535833334,
+    "profit_factor": 0.042110193417234085,
+    "profit_factor_numeric": 0.042110193417234085,
+    "max_dd_R": 2.1820989043,
+    "max_dd_usd": 218.20989043,
+    "sum_pnl_usd": -218.20989043,
+    "sum_R": -2.1820989043,
+    "n_wins": 2,
+    "n_losses": 10,
+    "n_flats": 0,
+    "win_rate": 0.16666666666666666,
+    "avg_win_R": 0.047964080150000005,
+    "avg_loss_R": -0.22780270645999998,
+    "fees_usd": 46.29017731,
+    "funding_usd": 0.55056522,
+    "realized_pnl_usd_engine": -241.31097554,
+    "equity_end": 49758.68902446,
+    "coins_traded": [
+      "AAVE",
+      "ADA",
+      "AVAX"
+    ],
+    "n_coins_traded": 3,
+    "n_coins_positive": 0,
+    "pos_coin_fraction": 0.0,
+    "pnl_by_coin": {
+      "AAVE": -23.6117,
+      "ADA": -172.8772,
+      "AVAX": -21.721
+    },
+    "reject_reasons_top": {
+      "same_logic_risk_cap": 1
+    },
+    "engine_notes": [
+      "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+    ]
+  }
+}

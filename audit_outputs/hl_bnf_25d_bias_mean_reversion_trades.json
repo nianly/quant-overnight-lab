@@ -1,0 +1,28 @@
+[
+  {
+    "symbol": "HYPE",
+    "side": "long",
+    "signal_id": "bnf_25d_bias_mean_reversion-HYPE-1791764999999-3",
+    "entry_time_ms": 1791765000000,
+    "closed_at_ms": 1791804600000,
+    "pnl_usd": -90.85422296,
+    "R": -0.9085422296,
+    "entry_price": 86.713673,
+    "stop_price": 85.859,
+    "tp1_price": 88.190453582225,
+    "tp2_price": 89.46391199999998
+  },
+  {
+    "symbol": "ETH",
+    "side": "long",
+    "signal_id": "bnf_25d_bias_mean_reversion-ETH-1791779399999-0",
+    "entry_time_ms": 1791779400000,
+    "closed_at_ms": 1791808200000,
+    "pnl_usd": -89.09028956,
+    "R": -0.8909028956,
+    "entry_price": 2550.737525,
+    "stop_price": 2528.3,
+    "tp1_price": 2590.0513486824993,
+    "tp2_price": 2626.679199999998
+  }
+]

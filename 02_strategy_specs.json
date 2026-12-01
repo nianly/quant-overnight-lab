@@ -1,0 +1,1155 @@
+{
+  "spec_version": "1.0",
+  "generated_at": "2026-11-30T22:44:23+08:00",
+  "author": "规格·规则建模师",
+  "role": "Bot-02 Rule Formalizer",
+  "purpose": "把 01_raw_playbooks.json 中 6 套非加密母本的可迁移核心逻辑，翻译成 12 个主流币永续上、无歧义、可回测的多周期规格。原文没有的数字禁止伪装成原文规则。",
+  "source_playbooks": {
+    "path": "/workspace/quant_overnight_lab/01_raw_playbooks.json",
+    "generated_at": "2026-11-30T22:33:31+08:00",
+    "collector": "深扑·策略情报官",
+    "n_playbooks": 6,
+    "raw_sources_dir": "/workspace/quant_overnight_lab/raw_sources/"
+  },
+  "output_path": "/workspace/quant_overnight_lab/02_strategy_specs.json",
+  "universe": {
+    "venue": "hyperliquid_perpetual",
+    "coins": [
+      "BTC",
+      "ETH",
+      "SOL",
+      "HYPE",
+      "BNB",
+      "XRP",
+      "DOGE",
+      "ADA",
+      "LINK",
+      "AVAX",
+      "AAVE",
+      "ZEC"
+    ],
+    "source": "universe.json / DEFAULT_MAJORS",
+    "note": "SUI 不在这 12 个扫描品种内，本规格不交易 SUI。"
+  },
+  "timeframe_stack": {
+    "strategic": "4H",
+    "campaign": "1H",
+    "tactical": "15m",
+    "clock": "UTC",
+    "bar_close_only": true,
+    "comment": "所有层只用已收盘K线。4H 定方向，1H 画伏击圈，15m 加 OI/Funding/CVD 扣扳机。"
+  },
+  "execution_conventions": {
+    "no_lookahead": [
+      "更高周期K线只在 time_close_ms <= 当前决策K线收盘时可见。",
+      "15m 收盘确认的信号，最早只能在下一根 15m 开盘及之后成交。",
+      "同一根 15m 内若止损与止盈都被触碰，先成交止损（与纸盘 mark_positions 一致）。"
+    ],
+    "cost_source": "与沙盒 strict_backtester.py / ref/risk_limits.json 对齐，不是某套母本的原文参数。",
+    "taker_fee_rate": 0.00045,
+    "exec_slippage": 0.00025,
+    "stop_stress_slippage": 0.001,
+    "roundtrip_exec_cost": 0.0014,
+    "notes": {
+      "taker_fee_rate": "risk_limits.json taker_fee_bps=4.5",
+      "exec_slippage": "2.5 bps，用于成交价偏移",
+      "stop_stress_slippage": "default_stop_slippage_bps=10，仅用于仓位分母与净盈亏比，不用于实际止损成交价（实际止损成交另加 exec_slippage）"
+    },
+    "data": {
+      "ohlcv_primary": "Hyperliquid 4H/1H/15m 已收盘K线",
+      "funding": "Hyperliquid 官方小时资金费",
+      "open_interest": "Hyperliquid 品种 OI；缺失则流过滤器降级为只用 funding（及 CVD，若有）",
+      "cvd_preferred": "Binance USDT-M 同期 15m taker_buy_base_asset_volume：cvd_bar = 2*taker_buy_base - volume",
+      "cvd_if_missing": "不得编造 CVD。缺失时流过滤器跳过 CVD 条款，只使用仍可得的 OI 与 funding。"
+    }
+  },
+  "risk_constitution": {
+    "applies_to": "全部 6 套策略，强制，不可被单套原文的仓位/杠杆习惯覆盖。",
+    "account_equity_usd_default": 50000.0,
+    "account_equity_source": "strategy_accounts.radar.initial_equity_usd；引擎若另配权益则用引擎值。",
+    "R_usd": 100.0,
+    "formulas": {
+      "stressed_stop_fill": {
+        "long": "ss = max(1e-12, S - P * stop_stress_slippage)",
+        "short": "ss = S + P * stop_stress_slippage"
+      },
+      "fees_per_unit": "(P + ss) * taker_fee_rate",
+      "stressed_distance_per_unit": "dist = |P - ss| + fees_per_unit",
+      "size": "q = floor(R_usd / dist, sz_decimals)；实际风险 = q * dist <= 100U",
+      "notional": "N = q * P",
+      "leverage": "lev = N / account_equity_usd",
+      "min_stop_distance": "raw_d = |P - S| / P；若 raw_d < 0.008 则拒单，禁止为过关而人为放宽止损。",
+      "max_leverage": "若 lev > 10 则拒单，不得把 R 降到 100U 以下来迁就杠杆。",
+      "radar_net_rr": "entry_slip = P * min(stop_stress_slippage, 0.002)；raw_reward = (T1-P) if long else (P-T1)；tp_fees = (P+T1)*taker_fee_rate + entry_slip；net_RR = (raw_reward - tp_fees) / dist。若 net_RR < 2.0 则拒单。T1 为该策略扣费后第一结构目标。",
+      "scale_1_5R": "当浮动净盈亏（按 mark 与开仓均价，扣估计双边 taker 费）>= 150U 时，平掉当前仓位的 50%，剩余止损移到开仓均价（保本）。",
+      "remainder": "剩余半仓按该策略 remainder_management 执行：ATR 吊灯或博弈 3R–5R。1.5R 的价格增量用 1.5*dist 计（与分母同一 dist）。3R 即 3*dist，5R 即 5*dist。",
+      "chandelier_atr": {
+        "timeframe": "15m",
+        "period": 14,
+        "method": "Wilder ATR",
+        "multiplier": 3.0,
+        "long_stop": "max(prev_trail, running_high_since_entry - 3*ATR14)",
+        "short_stop": "min(prev_trail, running_low_since_entry + 3*ATR14)",
+        "source": "风控宪法实现细节，不是某套母本原文；multiplier=3、period=14 为宪法层固定实现，不计入单套 4 个超参。"
+      },
+      "book_risk_cap_usd": 300.0,
+      "book_risk_definition": "未推保本的持仓，各以其剩余 sizing 风险（未减仓则为 100U，左试探未加满则为其已用风险）加总；已移至开仓均价的剩余半仓风险计 0（实际仍承担手续费与滑点，但不占 300U/200U 额度）。总和 > 300U 则拒新单。",
+      "same_side_unprotected": {
+        "max_coins": 2,
+        "max_risk_usd": 200.0,
+        "definition": "同一方向、尚未把止损移到开仓均价的持仓最多 2 个币种、合计风险最多 200U。超出则拒新单。"
+      },
+      "same_side_selector": "若同一方向同时出现多个币种信号，只保留过去 24H 相对 BTC 的强弱最优者：做多取 rs 最大，做空取 rs 最小。rs(coin) = ret_24h(coin) - ret_24h(BTC)，ret_24h 用最近一根已收盘 15m 的收盘价相对 24H 前已收盘 15m 收盘价。BTC 自身 rs=0，做多并列时 BTC 可视为中性。",
+      "no_panic_flatten": "大盘急跌本身不是平仓理由。未触及硬止损、未触发该策略写明的结构出场或宪法 1.5R/吊灯/目标规则的正常持仓，禁止因恐慌主动砍仓。"
+    }
+  },
+  "shared_architecture": {
+    "btc_4h_resonance_lock": {
+      "btc_4h_dir": "对 BTC 的 4H 收盘价序列用 swing_pivot_len_shared 求已确认收盘枢轴。若最近一个已确认枢轴高点高于再前一个枢轴高点，且最近一个已确认枢轴低点高于再前一个枢轴低点，则 btc_4h_dir=+1；若两者都更低，则 = -1；否则 = 0。",
+      "lock_rule": "交易非 BTC 品种时：做多要求 btc_4h_dir != -1；做空要求 btc_4h_dir != +1。btc_4h_dir=0（无结构）不锁。BTC 自身不受此锁。",
+      "exceptions": "策略可在自己的 rules 里声明 disable_btc_4h_lock=true。仅当原文逻辑是个股/单币泡沫或特有节奏、加上大盘锁会改变母本性质时才允许关闭，并必须在该策略标明。",
+      "swing_pivot_len_shared": 2
+    },
+    "tactical_flow_filter": {
+      "applies_at": "15m 扳机K线（已收盘）",
+      "oi_quadrants": {
+        "dP": "sign(close[t] - close[t-1])",
+        "dOI": "sign(OI[t] - OI[t-1])，OI 缺失则本条款跳过",
+        "Q1_new_longs": "dP>0 且 dOI>0",
+        "Q2_short_cover": "dP>0 且 dOI<0",
+        "Q3_new_shorts": "dP<0 且 dOI>0",
+        "Q4_long_liq": "dP<0 且 dOI<0"
+      },
+      "cvd": {
+        "cvd_bar": "2*taker_buy_base - volume（Binance USDT-M 15m）；缺失则跳过 CVD 条款",
+        "long_ok": "cvd_bar[t] >= 0，或（若存在扫荡K线）cvd_bar[t] > cvd_bar[sweep]",
+        "short_ok": "cvd_bar[t] <= 0，或 cvd_bar[t] < cvd_bar[sweep]"
+      },
+      "funding_crowding": {
+        "window": "该币过去 30 个自然日的官方资金费打印",
+        "long_crowded": "当前资金费 > 该窗口第 90 百分位",
+        "short_crowded": "当前资金费 < 该窗口第 10 百分位",
+        "note": "用分位而非固定 bps，避免另造一个经验阈值。"
+      },
+      "reject_long": "（Q3_new_shorts 且 CVD 条款可计算且 not long_ok）或 long_crowded",
+      "reject_short": "（Q1_new_longs 且 CVD 条款可计算且 not short_ok）或 short_crowded",
+      "if_all_flow_data_missing": "不因数据缺失而放行或拒绝：OI、CVD、funding 全部缺失时，流过滤器记为 inconclusive，按该策略 fail_open 处理。默认 fail_open=false，即数据全缺则拒单，以免静默关掉过滤。",
+      "source": "实验室战术层强制过滤器，不是母本原文；定义固定，不计入单套 4 个超参。"
+    },
+    "definitions": {
+      "confirmed_close_pivot": {
+        "length_L": "正整数，枢轴左右各 L 根",
+        "pivot_high_at_i": "close[i] > close[i+k] 对所有 k∈[-L,L]\\{0} 成立。在 i+L 那根收盘后才确认可见。",
+        "pivot_low_at_i": "close[i] < close[i+k] 对所有 k∈[-L,L]\\{0} 成立。同样在 i+L 收盘后可见。",
+        "close_only": "高低点一律用收盘价，不用影线，除非某策略显式改用 high/low。"
+      },
+      "full_engulf": {
+        "range_engulf": "high[i] >= high[i-1] 且 low[i] <= low[i-1]（把前一根整根含影线吞掉）",
+        "bearish": "range_engulf 且 close[i] < open[i] 且 close[i] < close[i-1]",
+        "bullish": "range_engulf 且 close[i] > open[i] 且 close[i] > close[i-1]",
+        "key_level": "这根吞没K线的开盘价 open[i]"
+      },
+      "volume_profile_va": {
+        "value_area_fraction": 0.7,
+        "source": "Patrick 原文「约70%成交量所在的价格区间」，此 0.70 为原文，不是 adapter。",
+        "binning": "取窗口内最高价与最低价，均分成 100 个等宽价格箱；每根K线的成交量按该K线 [low,high] 覆盖的箱数均匀分摊。",
+        "poc": "成交量最大的箱",
+        "expansion": "从 POC 向上向下交替扩张，直到累计成交量 >= 0.70 * 窗口总成交量。VAH=上沿箱的上边，VAL=下沿箱的下边。"
+      }
+    }
+  },
+  "strategies": [
+    {
+      "id": 1,
+      "spec_id": "mr_t_snr_reclaim",
+      "source_playbook_id": 1,
+      "source_trader_tag": "Mr. T",
+      "title": "Mr. T 收盘价 SnR：4H 收盘突破定方向，1H 吞没开盘价为关键位，15m 假突破收回",
+      "original_market": "黄金现货/期货（只做黄金）",
+      "logic_family": "收盘价支撑阻力突破定方向 + 吞没K线开盘价为关键位 + 假突破收回入场",
+      "direction_permission": [
+        "long",
+        "short"
+      ],
+      "disable_btc_4h_lock": false,
+      "core_edge_ported": "支撑阻力只认收盘、影线不算。4H 收盘突破前高/前低定方向；1H 掉头吞没K线的开盘价为伏击位；15m 先扫过该位再收回才进场，避免把单挂在关键位上被影线扫掉。",
+      "hyperparameters": [
+        {
+          "name": "swing_pivot_len",
+          "value": 2,
+          "type": "int",
+          "domain": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "htf_direction_rules 未给出「前面尖顶尖底」的确认宽度",
+          "meaning": "4H 收盘枢轴左右各 L 根。默认 2，即经典 5 根收盘分形。"
+        },
+        {
+          "name": "stop_buffer_atr_mult",
+          "value": 0.1,
+          "type": "float",
+          "domain": [
+            0.0,
+            0.5
+          ],
+          "unit": "15m Wilder ATR(14) 的倍数",
+          "source": "adapter_assumption",
+          "fills_missing_field": "hard_stop：假突破收回入场后的精确止损位置",
+          "meaning": "硬止损放在扫荡极值之外 buffer=该乘数*ATR14_15m。原文只给出「早期在关键位挂单时止损两三美元」——该美元距离不可移植，且约 0.05%，会被 0.8% 拒单门卡住。收回进场后的结构止损取扫荡极值（案例中 4141 相对关键位 4136 的那一侧极值），缓冲为补全可执行性的假设，不是原文数字。"
+        },
+        {
+          "name": "remainder_target_R",
+          "value": 4.0,
+          "type": "float",
+          "domain": [
+            3.0,
+            5.0
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "take_profit_and_breakeven：赚到 2.5 倍止损后剩余仓位的推保本与最终止盈，原文未写",
+          "meaning": "宪法已强制 1.5R 平 50% 并移至开仓均价。剩余半仓的最终目标取 4.0R（落在宪法允许的 3R–5R 内）。原文「2.5 倍先止盈一部分」被宪法的 1.5R/50% 覆盖，不得再把 2.5 写成第一目标。"
+        },
+        {
+          "name": "key_engulf_timeframe",
+          "value": "1H",
+          "type": "enum",
+          "domain": [
+            "1H"
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "原文未写清吞没/关键位画在哪一根大周期上，只写定方向后找关键位，再切到 15 分钟以下",
+          "meaning": "按实验室 1H 战役层，把「掉头吞没K线」固定在 1H。本超参冻结为 1H，不是为了再引入 4H/15m 吞没去堆指标。"
+        }
+      ],
+      "adapter_assumptions": [
+        "定方向周期缺失：映射为 4H（实验室战略层，非原文周期）。",
+        "尖顶尖底确认宽度缺失：用 swing_pivot_len（默认 2）的收盘枢轴。",
+        "吞没周期缺失：用 1H 吞没开盘价当关键位（key_engulf_timeframe）。",
+        "收回后硬止损缺失：止损=扫荡极值之外 stop_buffer_atr_mult*ATR14_15m，不是「两三美元」。",
+        "剩余仓位止盈缺失：宪法 1.5R 减半保本 + remainder_target_R=4。"
+      ],
+      "not_ported": [
+        "只做黄金的品种限制（改为 12 个主流币永续）",
+        "止损两三美元、案例价 4136/4141 的绝对价距",
+        "早期用账户四分之一冒险、非农滑点 1.5 万变 5.2 万的叙事性仓位",
+        "「本金拆成 10 份、每笔冒总本金 2%」被宪法 R=100U 取代",
+        "自称胜率约 80% 不作为规则"
+      ],
+      "layers": {
+        "strategic_4h": {
+          "inputs": "BTC 与本币 4H 已收盘收盘价",
+          "swing": "对本币 close 用 swing_pivot_len 求已确认收盘枢轴。影线不参与高低点。",
+          "direction": "若最近一根已收盘 4H 的 close 严格高于最近一个已确认收盘枢轴高点，dir=+1；若严格低于最近一个已确认收盘枢轴低点，dir=-1；否则本根不新开方向（沿用上一次已被确认的 dir，若尚无历史 dir 则不准开仓）。",
+          "btc_lock": "启用共享 btc_4h_resonance_lock。"
+        },
+        "campaign_1h": {
+          "key_level": "在 dir 已确定之后，在 1H 上寻找与方向同侧的第一根 full_engulf：dir=+1 要 bullish full_engulf，dir=-1 要 bearish full_engulf。关键位 K = 该吞没K线开盘价。该关键位在被新的反向吞没取代前保持有效。",
+          "ambush": "做多伏击：等待 15m 向下扫过 K 再收回 K 之上。做空伏击：等待 15m 向上扫过 K 再收回 K 之下。"
+        },
+        "tactical_15m": {
+          "sweep_and_reclaim": {
+            "long": "存在已收盘 15m 棒 s：low[s] < K，且其后（可同一根或之后、在 TTL 内）一根已收盘棒 t：close[t] > K。进场方向 long，计划入场为 t 的下一根开盘。",
+            "short": "high[s] > K，其后 t：close[t] < K。进场方向 short。",
+            "ttl": "从扫荡棒 s 收盘起 12 根 15m（3 小时）内必须完成收回，否则该次扫荡作废。TTL=12 为执行窗口，避免无限等待；不是原文数字，若与 4 超参冲突则视为执行约定：超 12 根不再使用该次扫荡，不另开超参。",
+            "note_on_ttl": "12 根窗口是为了让回测可终止一次未收回的扫荡。不把它算作第 5 个可调超参，回测不得再扫这个窗口。"
+          },
+          "flow": "共享 tactical_flow_filter，fail_open=false。",
+          "entry": "下一根 15m 开盘市价（回测按开盘+exec_slippage）。"
+        }
+      },
+      "stops_and_targets": {
+        "hard_stop": {
+          "long": "S = low[s] - stop_buffer_atr_mult * ATR14_15m[t]",
+          "short": "S = high[s] + stop_buffer_atr_mult * ATR14_15m[t]",
+          "source": "adapter_assumption（结构取扫荡极值，缓冲为假设）"
+        },
+        "first_target_T1": "按宪法 1.5R 减半点：T1 = P + 1.5*dist（多）或 P - 1.5*dist（空），用于 net_RR 拒单时把「第一结构目标」取为 1.5R。若 1.5R 的 net_RR 因费用仍 < 2.0，则拒单（宪法优先于原文 2.5 倍）。",
+        "management": "触及 1.5R 平 50% 并移至开仓均价；剩余半仓挂 remainder_target_R * dist 的限价，同时用宪法 3*ATR14 吊灯；先到先出。禁止恐慌砍仓。"
+      },
+      "reject_if": [
+        "dir 未定义或与本单方向不一致",
+        "btc_4h_resonance_lock 不通过",
+        "流过滤器拒绝",
+        "raw_d < 0.008 或 net_RR < 2.0 或 lev > 10 或账本风险触达上限"
+      ]
+    },
+    {
+      "id": 2,
+      "spec_id": "kyle_williams_climax_short",
+      "source_playbook_id": 2,
+      "source_trader_tag": "Kyle Williams",
+      "title": "Kyle Williams 顶部高潮空：多日加速泡沫后天量，按防守线与恐慌线分批做空",
+      "original_market": "美股低价小市值股票（只做空）",
+      "logic_family": "多日买盘高潮/情绪泡沫破裂后，按恐慌线与防守线分批做空",
+      "direction_permission": [
+        "short"
+      ],
+      "disable_btc_4h_lock": true,
+      "disable_btc_4h_lock_reason": "原文是个股短期泡沫破裂，不要求大盘先转空。若强制 BTC 4H 空头锁，会改变母本性质。组合层仍用 24H 相对 BTC 强弱，在多个做空信号里只取最弱。",
+      "core_edge_ported": "不赌单根暴涨暴跌K线，而抓连续多日收涨、涨幅达阈值、量能递增并在顶部出现高潮量之后的破裂。恐慌线=前一日收盘；绝对防守线=暴跌前高点或反弹后确认的阻力。左侧在走弱处小仓试探，右侧在防守线遇阻或跌破恐慌线时确认；突破防守线无条件止损。",
+      "hyperparameters": [
+        {
+          "name": "climax_min_return",
+          "value": 0.8,
+          "type": "float",
+          "domain": [
+            0.15,
+            1.5
+          ],
+          "unit": "高潮窗口第一根日线开盘（或窗口起点收盘）到窗口最高收盘（或最高价，见公式）的涨幅",
+          "source": "original_for_small_caps + adapter_assumption_for_majors",
+          "fills_missing_field": "大市值品种的泡沫阈值（原文明确要求自行回测，不套用小盘 80%–100%）",
+          "meaning": "原文小盘硬性下限是整段至少超过 80%、甚至 100%。12 个主流币是大市值，禁止把 0.80 伪装成已适用于它们的原文规则。默认 0.80 只是唯一被写下的起点，必须作为超参在样本内另寻适用于主流币的值，样本外不得再改。"
+        },
+        {
+          "name": "volume_climax_ratio",
+          "value": 2.0,
+          "type": "float",
+          "domain": [
+            1.5,
+            10.0
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「天量」没有可编程倍数。案例 OPEN 约 2 亿到 20 亿是个例，禁止当成规则。",
+          "meaning": "高潮日成交量 >= volume_climax_ratio * 窗口开始前 20 根日线成交量均值，且高潮日成交量 = 窗口内日线成交量最大值。默认 2.0 是可执行假设，不是原文。"
+        },
+        {
+          "name": "tp1_day_drop_fraction",
+          "value": 0.1,
+          "type": "float",
+          "domain": [
+            0.05,
+            0.3
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「第一目标是当日跌幅的 10%」口径未定义（是标的跌 10%，还是当日已实现波幅的 10%）",
+          "meaning": "采用语法口径：当日参考跌幅 ref_drop = day_high_utc - prior_day_close；第一批结构目标 T1 = entry - tp1_day_drop_fraction * ref_drop。这是「当日跌幅的 10%」而不是「当日跌幅等于 10%」。另一读法（较日高跌 10%）禁止同时使用。若该 T1 比宪法 1.5R 更近，先到先减仓；宪法 1.5R/50% 保本仍强制执行。默认 0.10 来自原文数字，公式本身是 adapter。"
+        },
+        {
+          "name": "left_probe_risk_frac",
+          "value": 0.3,
+          "type": "float",
+          "domain": [
+            0.1,
+            0.5
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "单笔仓位/风险百分比（只写仓位一定要小）",
+          "meaning": "一整套高潮空的总风险上限仍是宪法 100U。左侧试探只用 left_probe_risk_frac*100U；右侧确认可加仓，使该币该方向合计 sizing 风险不超过 100U。默认 0.30 不是原文。原文未写推保本，由宪法 1.5R 移至开仓均价补上，不另占超参。"
+        }
+      ],
+      "adapter_assumptions": [
+        "泡沫阈值：主流币必须把 climax_min_return 当超参回测，不得直接宣布 80% 适用。",
+        "天量：volume_climax_ratio，默认 2.0。",
+        "当日跌幅 10%：T1 = entry - 0.10 * (day_high - prior_day_close)。",
+        "左侧「一点点仓」：left_probe_risk_frac=0.30。",
+        "推保本原文没有：使用宪法 1.5R 减半保本。",
+        "「日」= UTC 00:00 日线（加密 24h，无美股交易日）。"
+      ],
+      "not_ported": [
+        "低价小市值、单日成交几亿到二十亿股的股票筛选",
+        "把 80%–100% 当作已验证的主流币泡沫线",
+        "OPEN 案例的 4 美元 / 3.2 美元绝对价格"
+      ],
+      "layers": {
+        "strategic_4h": {
+          "role": "本策略方向层不是 4H 多空闸，而是用日线确认极端泡沫；4H 只做「最后一段仍在加速 / 左侧走弱」的确认。",
+          "climax_window_daily": {
+            "bar": "UTC 日线，只用已收盘。",
+            "up_close": "close[i] > close[i-1] 记为实质性收涨（原文把「红K但收盘仍高于前一日」也算阳线，本质就是收盘高于前收）。",
+            "hard_min_up_closes": "窗口内必须有至少连续 2 根实质性收涨。原文「两到三天以上」的硬性下限取 2；3 天及以上是更强形态，不另设超参。",
+            "window_return": "(max_close_in_window - close_at_window_start_prev) / close_at_window_start_prev >= climax_min_return。窗口起点为这段连续收涨的第一根。",
+            "volume_increasing_and_climax": "窗口内日线成交量的最大值出现在窗口最后一根已收盘日（高潮日），且该日 volume >= volume_climax_ratio * SMA(volume, 20)（20 根取窗口开始前、不含窗口内）。",
+            "soft_preferences_not_required": [
+              "涨幅一天比一天大",
+              "中途没有 close<=前收 的日子",
+              "最后一日收益率 >= 前一日收益率（加速）"
+            ],
+            "soft_note": "「最好」类条件只做标记，不阻拦硬性条件已满足的信号。"
+          },
+          "acceleration_4h": "高潮日当天（UTC）内，至少有一根已收盘 4H 的涨幅（close/open-1 或相对前 4H 收盘）不低于该日之前同一窗口内 4H 涨幅的中位数。这是把「最后一天还在加速」映射到 4H 的软确认，不单独做硬门槛，以免再造规则。"
+        },
+        "campaign_1h": {
+          "panic_line": "前一日 UTC 日线收盘价 Pc。",
+          "defense_line": "第一种（默认，暴跌前高点）：高潮窗口内日线最高价 H_cli（用 high，因为防守线是价格高点，不是收盘枢轴）。第二种（反弹后确认）：若已出现第一段下跌，则取下跌后第一次 1H 反弹的已确认 high 枢轴（L=2，用 high）为 H_def。入场时若第二种已出现则用 H_def，否则用 H_cli。",
+          "ambush": "左侧：1H 在 H_cli 附近走弱（见扳机）。右侧：1H 反弹至防守线附近或跌破 Pc。"
+        },
+        "tactical_15m": {
+          "left_probe": "泡沫硬性条件已满足、价格仍在高潮日高点向下 的 0.15*(H_cli-Pc) 距离内（0.15 只用于定义「顶点附近」，若不想增加超参：改为「当根 15m 高点 >= 0.985*H_cli」，近 1.5% 内。为不超过 4 个超参，采用结构定义：当根 15m 的 high >= 最近 4 根 1H 的最高价的 0.99 倍，且 15m close < open（走弱）。0.99 是「附近」的冻结执行约定，回测不得再扫）。然后 15m 流过滤器允许做空。风险 = left_probe_risk_frac * 100U。",
+          "right_reject_at_defense": "暴跌已发生（已有 15m close < 高潮日后第一根下跌日的开盘，或价格已从 H_cli 回撤至少到 H_cli 与 Pc 的中点）。第一次反弹：15m 扫到防守线（high >= defense）再收在防守线之下，流过滤通过。可开/加空，使合计风险 <= 100U。",
+          "right_break_panic": "已收盘 15m close < Pc，流过滤通过。可开/加空，合计风险 <= 100U。",
+          "add_on_panic_break": "若已有左侧或防守线空单，15m 收盘击穿 Pc 且反弹失败（未能再收上防守线），允许加到合计 100U。",
+          "flow": "共享流过滤器，短方向。fail_open=false。"
+        }
+      },
+      "stops_and_targets": {
+        "hard_stop": "无条件：价格向上突破绝对防守线。S = defense + stop 不另加经验缓冲（原文「4 美元上方一点」的「一点」不可移植）。用下一根 15m 收盘严格高于 defense，或盘中 high 越过 defense 即触达（回测用 high 触达，与硬性止损一致）。若因此 raw_d < 0.008 则拒单，不得上移防守线。",
+        "first_target_T1": "T1 = P - tp1_day_drop_fraction * (day_high_utc - Pc)，day_high_utc 为入场时所在 UTC 日已出现的最高价（只用当时可见数据）。若 T1 不在空头一侧（T1>=P）则该第一目标无效，改用宪法 1.5R 作为 T1 做 net_RR 检查。",
+        "management": "第一批可在 T1 减仓（建议减 50% 与宪法对齐）。宪法 1.5R 若先到，先执行 50%+保本。其余仓位：重要 1H 结构或下跌加速时按剩余 3R–5R/吊灯；原文允许留一小部分多拿数日，由吊灯管理。无原文推保本规则，只用宪法保本。禁止恐慌砍仓。"
+      },
+      "reject_if": [
+        "方向不是 short",
+        "日线泡沫硬性条件不满足",
+        "流过滤器拒绝（右侧与左侧扳机都要过）",
+        "宪法距离/净盈亏比/杠杆/账本限制"
+      ]
+    },
+    {
+      "id": 3,
+      "spec_id": "patrick_till_pbd",
+      "source_playbook_id": 3,
+      "source_trader_tag": "帕特里克 / Patrick Till",
+      "title": "Patrick Till PbD：价值区边缘的 15m 第一推动方框",
+      "original_market": "期货（配图案例：FDAX、美油）",
+      "logic_family": "成交量价值区定位大资金密集区，再在 15m 第一推动方框边缘做突破回踩、假突破或区间来回",
+      "direction_permission": [
+        "long",
+        "short"
+      ],
+      "disable_btc_4h_lock": false,
+      "core_edge_ported": "先找大资金成交最密的价值区，等价格从远处打到上沿先找空、下沿先找多；再到 15m 把「一口气推动后横住」的实体方框按 P/b/D 分类，在边上做收盘出框、假突破或 D 的来回。",
+      "hyperparameters": [
+        {
+          "name": "va_window",
+          "value": "previous_completed_utc_week",
+          "type": "enum",
+          "domain": [
+            "previous_completed_utc_week",
+            "rolling_7x24h"
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "长文写「上周价值区」，图写「看周线的成交量分布」，是否必须用上一完整周未写死",
+          "meaning": "默认取上一完整 UTC 周：上周一 00:00:00 UTC（含）到本周一 00:00:00 UTC（不含）的已收盘 15m 成交量做 VP。备选 rolling_7x24h 是滚动 168 小时。默认选「上周」，因为长文明确写了上周。"
+        },
+        {
+          "name": "approach_clearance_hours",
+          "value": 72,
+          "type": "int",
+          "domain": [
+            48,
+            96,
+            120
+          ],
+          "unit": "hours",
+          "source": "adapter_assumption",
+          "fills_missing_field": "「从远处打过来」「前几天刚到过的不用」中「前几天/远处」未定量",
+          "meaning": "进场前 approach_clearance_hours 内，本币 15m 曾触及该侧 VA 沿（VAH 或 VAL，容差为一个 VP 箱宽）则视为「刚到过」，该侧不准开新单。默认 72 小时≈「前几天」，不是原文数字。"
+        },
+        {
+          "name": "session_hours",
+          "value": 8,
+          "type": "int",
+          "domain": [
+            4,
+            8,
+            12
+          ],
+          "unit": "hours",
+          "source": "adapter_assumption",
+          "fills_missing_field": "假突破「最好同一交易时段内出去又回来」；加密无期货交易时段",
+          "meaning": "把 UTC 日切成 [00,08)、[08,16)、[16,24) 三段 8 小时时段。假突破的出框棒与收回棒必须落在同一段。冲很远再回来或先上后下再回来则不做：见规则。默认 8 小时是时段假设，不是原文。"
+        },
+        {
+          "name": "impulse_min_atr_mult",
+          "value": 1.0,
+          "type": "float",
+          "domain": [
+            0.5,
+            2.0
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「一口气走过来的推动」没有最短长度",
+          "meaning": "构成方框之前的推动段，其价格跨度（推动第一根开盘或起始收盘到推动最后一根实体端）>= impulse_min_atr_mult * ATR14_15m。默认 1.0 是可执行假设。"
+        }
+      ],
+      "adapter_assumptions": [
+        "价值区窗口默认 previous_completed_utc_week（处理「上周」vs「周线 VP」歧义）。",
+        "「远处/前几天」= approach_clearance_hours=72。",
+        "同一交易时段 = UTC 8 小时三段。",
+        "推动最小长度 = 1.0*ATR14_15m。",
+        "PbD 英文全称原文未给，回测不需要，不编造全称。"
+      ],
+      "not_ported": [
+        "FDAX「15 点以外」止损、目标 800 点而止损超过 200 点就放弃——点数不可移植。改用该侧最近结构高/低作止损，并用宪法 0.8% 与净盈亏比 2.0 做拒单。",
+        "比赛仓位 2%–3%、每笔亏 1% 的账户百分比，被 R=100U 取代",
+        "「盈亏比至少 1.5、最好 2 倍以上」中的 1.5 被更严的宪法净盈亏比 2.0 覆盖"
+      ],
+      "layers": {
+        "strategic_4h": {
+          "va": "按 va_window 与共享 volume_profile_va（70%）得到 VAH、VAL。4H 只判断接近方向：价格从 VA 之外接近 VAH（上沿）则优先找空；接近 VAL 则优先找多。必须「从远处来」：见 approach_clearance_hours。",
+          "btc_lock": "启用共享锁。"
+        },
+        "campaign_1h": {
+          "role": "用 1H 确认「从远处打到区域」：最近 approach_clearance_hours 内 1H 曾完全运行在 VA 之外，随后 1H 收盘进入 VA 外侧一个箱宽之内或穿入 VA。左边横过盘的老位置（更早的 VA 或已画方框）一并标出，作目标参考，不另造指标。"
+        },
+        "tactical_15m": {
+          "box_construction": {
+            "impulse": "价格走到区域后，在 15m 上找一段单向推动：连续实体方向相同（或多空允许一根反向实体但其实体不被计为结束），价格跨度 >= impulse_min_atr_mult*ATR14_15m，然后出现横住。",
+            "consolidation": "推动结束后，至少 3 根 15m 的实体都落在一个水平带内。方框上沿=这些横住K线实体的最高价（max(open,close)），下沿=实体最低价（min(open,close)）。冲出去的影线不算。",
+            "labels": "P=先上推再横；b=先下推再横；D=方框高度 >= 2 * 该币过去 20 根 15m 实体高度的中位数，且价格已在框内来回（上下沿都被触及）至少 1 次。2*中位数是 D「很宽」的冻结执行定义，回测不得再扫，避免第 5 超参。"
+          },
+          "setup_1_break_and_retest": {
+            "valid_break": "15m 收盘出方框才算。最偏好与推动反向的出框（P 向下破，b 向上破）。出框后通常再等确认：空单在跌破下沿后再等一个更低的反弹高点（更低的 15m 反弹 high 低于出框那根的 high，且随后 close 再向下）。走太快不追：若出框棒收盘已经到达第一目标，或以该棒收盘为入场、止损在框对侧外时 net_RR<2.0，则不追，只等回踩。",
+            "pre_limit": "也可在方框边预先挂限价，但必须等收盘出框条件在回测中改写为：价格触边且之后有确认棒，禁止用未来收盘给当根挂单赋予合法性。",
+            "second_test": "第二次测试（第二次回到刚出的那一侧框边）允许做。"
+          },
+          "setup_1b_false_break": {
+            "definition": "出框后又有 15m 收盘回到方框里。跌破下沿又收回的假突破做多、升破上沿又收回的假突破做空，是偏好形态。",
+            "same_session": "出框棒与收回棒必须落在同一 session_hours 时段，否则不做。",
+            "too_far": "出框极值相对方框被突破的那一边，距离 >= 1 * 方框高度，视为「冲很远再回来」，不做。先上后下再回来（或先下后上再回来）的复杂路径不做：从出框到收回之间，若价格曾触到方框对边，则不做。"
+          },
+          "setup_2_D_range": "D 类方框：价格触碰上沿或下沿累计达到 3 次后，两边都可挂：在上沿做空、下沿做多，目标是方框对边。",
+          "setup_3_direct_va": "不等方框：价格从远处打到区域，可在 VAH 挂空、VAL 挂多（回测：触达该沿的下一根 15m 开盘，仍须满足 clearance）。",
+          "p_b_third_touch_preference": "P 与 b 碰到第三次再出方框更可靠：作为软偏好，不阻拦第一次有效出框。D 的 3 次是硬条件。",
+          "flow": "共享流过滤器。"
+        }
+      },
+      "stops_and_targets": {
+        "hard_stop": {
+          "setup_1_retest": "止损在方框另一侧外面：空=方框上沿上方（用当根 15m ATR14*0 的结构外侧，即以该侧沿的外侧一跳：S_short = box_high，S 必须严格在入场不利侧；为避免 S 落在沿上被扫，用出框前横盘的该侧影线极值：S_short = max(box_high, high of consolidation bars)；S_long = min(box_low, low of consolidation bars)）。",
+          "setup_1b_false_break": "止损在方框对边外侧，定义同上。",
+          "setup_2_D": "止损在该侧最近 15m 高点或低点外面（用已确认 high/low 枢轴 L=2）。不使用「15 点」。",
+          "setup_3_va": "止损放在价格离开区域后走出来的第一段推动之外：第一段离开 VA 的 15m 推动的极值之外。",
+          "stop_only_moves_in_favor": "止损只能往赚钱方向挪，与宪法保本规则一起执行。"
+        },
+        "targets": {
+          "setup_1": "最后目标常是这段推动开始的位置，往往也是价值区另一边。第一份在最近的方框或区域边上。",
+          "setup_2": "方框对边。",
+          "setup_3": "区域推出来的那一段（接近 VA 的那波推动的起点）。",
+          "T1_for_rr_gate": "第一结构目标=最近的方框边或区域边。若该 T1 的 net_RR<2.0 则拒单（覆盖原文 1.5）。",
+          "scaling": "原文分三份；宪法强制 1.5R 平 50% 并保本。执行顺序：先满足宪法 1.5R/50%/保本；剩余半仓再按原文最后目标与吊灯管理。不必走满三份。盘中若剩余净盈亏比变差，允许提前结束剩余。"
+        }
+      },
+      "reject_if": [
+        "未从远处接近（clearance 失败）",
+        "假突破不在同一时段、冲太远或复杂路径",
+        "D 未满 3 次触碰",
+        "btc 锁或流过滤失败",
+        "宪法拒单（含用结构止损算出的距离过近或净盈亏比不足）"
+      ]
+    },
+    {
+      "id": 4,
+      "spec_id": "bnf_25d_bias_mean_reversion",
+      "source_playbook_id": 4,
+      "source_trader_tag": "BNF",
+      "title": "BNF 25日乖离率：熊市买系统性超卖，牛市买滞涨联动币",
+      "original_market": "日本股票（2001 熊市规则写在 2CH）；明确再也不碰美国市场",
+      "logic_family": "熊市用相对 25 日均线的负乖离做均值回归；牛市放弃该尺，改买慢半拍的联动品种",
+      "direction_permission": [
+        "long"
+      ],
+      "disable_btc_4h_lock": false,
+      "core_edge_ported": "不做空。熊市测量的是系统性卖过头：bias=(close-SMA25)/SMA25。牛市几乎不再出该信号，改为买 lagging 的联动币。全面崩塌时普通临界点不够用，放过日常阈值；若整个市场都跌过头，则在宪法 2 币上限内买相对最强的触发币，而不是猜哪一只先弹。",
+      "hyperparameters": [
+        {
+          "name": "bear_bias_threshold",
+          "value": 0.35,
+          "type": "float",
+          "domain": [
+            0.2,
+            0.6
+          ],
+          "source": "original_range_with_safer_default",
+          "fills_missing_field": "板块阈值在日股是 22%–60% 不等；加密 12 币没有原文板块表，需一个可调阈值。20% 是「至少看」的下限，35% 是原文「比较安全的买入水平」。",
+          "meaning": "熊市入场要求本币日线 bias <= -bear_bias_threshold。默认 0.35 取原文「比较安全」水平，允许在 [0.20,0.60] 样本内调。禁止另编一套「加密板块临界点」并假装是原文。"
+        },
+        {
+          "name": "regime_rule",
+          "value": "btc_daily_close_vs_sma25",
+          "type": "enum",
+          "domain": [
+            "btc_daily_close_vs_sma25"
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "如何判断所处是熊市还是牛市，原文靠对市场的「感觉」，没有可编程规则",
+          "meaning": "BTC 日线收盘 < BTC 的 SMA(25) 则市场状态=bear，否则=bull。这是为了回测补的规则，不是 BNF 原文。冻结为这一种定义，不另加 200 日均线等指标。"
+        },
+        {
+          "name": "stop_ref",
+          "value": "1h_close_pivot_low",
+          "type": "enum",
+          "domain": [
+            "1h_close_pivot_low"
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "hard_stop：熊市/牛市均未给出可计算止损位置或百分比",
+          "meaning": "多单硬止损 = 入场前最近一个已确认的 1H 收盘枢轴低点（L=2）。不得使用臆造的固定百分比止损。若 raw_d<0.008 或净盈亏比不足则拒单，不把止损放宽。"
+        },
+        {
+          "name": "tp_mean_reversion_frac",
+          "value": 0.8,
+          "type": "float",
+          "domain": [
+            0.6,
+            0.9
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「吃八分饱」未定义成回到 25 日线的某一百分比；牛市「几天或几周后卖掉」也未定量；无推保本",
+          "meaning": "八分饱的可执行定义：T1 = P + tp_mean_reversion_frac * (SMA25_at_entry - P)。默认 0.80 对应「八分」，是对口头禅的翻译，不是原文公式。牛市不再另设日历止盈（避免第 5 个数字），剩余仓位用宪法 1.5R 保本 + 3R–5R/吊灯。推保本同样只用宪法。"
+        }
+      ],
+      "adapter_assumptions": [
+        "牛熊状态 = BTC 日线收盘相对其 SMA(25)。",
+        "加密无板块表：只用单一可调阈值 bear_bias_threshold，默认 0.35；20% 仅作观察线，不作默认触发。",
+        "硬止损 = 入场前 1H 收盘枢轴低点。",
+        "吃八分饱 = 回补入场时乖离的 80%。",
+        "全面崩塌的「新临界点」原文没有：用已有阈值派生，见 collapse 规则，不新增超参。",
+        "牛市滞涨：不用自编板块分类，用 25 日收益在 12 币中的分位定义 leader/laggard。",
+        "小周期扳机原文没有：用 15m 收回/吞没 + 流过滤（实验室战术层）。"
+      ],
+      "not_ported": [
+        "服务业/IT/新兴板块的 22%–60% 日股表",
+        "「把整个市场买下来」（宪法同向未保本最多 2 币/200U，只能在触发币里按 24H 相对 BTC 强弱取最强的最多 2 个）",
+        "积累资产阶段不用杠杆的旧币安广场表述（本母本不以旧文补规则）",
+        "做空（原文不做空）"
+      ],
+      "layers": {
+        "strategic_4h": {
+          "sma25": "SMA25[t] = 过去 25 根已收盘 UTC 日线收盘价的算术平均，与原文一致。",
+          "bias": "bias[t] = (close_daily[t] - SMA25[t]) / SMA25[t]",
+          "regime": "按 regime_rule：btc_close < btc_SMA25 → bear，否则 bull。",
+          "btc_lock": "做多仍启用共享锁（btc_4h_dir != -1）。熊市均值回归时若 BTC 4H 已是明确下跌结构，锁会挡住部分抄底——这是宪法/架构层，保留并在此声明：可能降低熊市触发次数。",
+          "collapse": "若 BTC 自身 bias <= -2 * bear_bias_threshold，或 12 币中至少 8 个 bias <= -0.20（0.20 是原文「至少看」的下限，用作崩塌普查线而非入场线），则状态=collapse。collapse 时：禁止用 -bear_bias_threshold 的日常单币阈值开新单。仅当 BTC bias 也 <= -2*bear_bias_threshold 时，允许「市场超卖篮子」模式：在 bias<=-2*bear_bias_threshold 的币里，按 24H 相对 BTC 强弱取最强做多，最多 2 个，仍受宪法约束。倍数 2 是为了用已有超参派生「更极端」而不另设崩塌阈值。"
+        },
+        "campaign_1h": {
+          "bear_ambush": "日线 bias 已达到入场阈值后，1H 不再创新低（最近已确认 1H 收盘枢轴低点抬高，或当前 1H 收盘回到近 4 根 1H 中位之上）形成伏击圈。",
+          "bull_laggard": "regime=bull 时不使用负乖离尺。leader：12 币中 25 日收益率（最近日收 / 25 日前日收 - 1）位于最高三分位；laggard：25 日收益为正或至少高于 -0.05（不买绝对崩的），且 25 日收益位于最低三分位，并且 BTC 的 25 日收益 > 0。伏击：该 laggard 的 1H 收盘站上其 1H SMA(25) 或收回近 4 根 1H 高点区。-0.05 与三分位是滞涨筛选的冻结执行约定，回测不得再扫。"
+        },
+        "tactical_15m": {
+          "bear_trigger": "伏击圈内，15m 出现 bullish full_engulf，或向下扫过近 8 根 15m 低点后再收上该低点（sweep & reclaim），且流过滤器允许多。",
+          "bull_trigger": "同样的 15m 吞没或收回，加流过滤。",
+          "flow": "共享流过滤器，fail_open=false。"
+        }
+      },
+      "stops_and_targets": {
+        "hard_stop": "S = 入场前最近已确认 1H 收盘枢轴低点（stop_ref）。尺子失效、目标不再弹回时：先按该硬止损一笔一笔砍掉（原文「先把该止损的单子砍掉，然后不换方法，去重新测量」）。重新测量 = 在样本内调整 bear_bias_threshold，不得在样本外改，也不得改成另一套方法。",
+        "first_target_T1": "T1 = P + tp_mean_reversion_frac * (SMA25_at_entry - P)。若 T1 <= P（没有向均线的正空间）则拒单。net_RR 用此 T1。",
+        "management": "宪法 1.5R 若先到则先减半保本。其余拿到 T1 或吊灯/3R–5R，先到先出。禁止因大盘急跌恐慌平掉未触及硬止损的仓。"
+      },
+      "reject_if": [
+        "试图做空",
+        "regime 与模式不匹配（bull 却用熊市乖离尺，或 bear 却用滞涨尺）",
+        "collapse 状态下误用日常阈值",
+        "T1 空间不足或宪法拒单",
+        "btc 锁或流过滤失败"
+      ]
+    },
+    {
+      "id": 5,
+      "spec_id": "laoemo_midtrend_pyramid",
+      "source_playbook_id": 5,
+      "source_trader_tag": "老恶魔",
+      "title": "老恶魔中线方向持仓与浮盈滚仓",
+      "original_market": "加密货币永续/合约，主流币（本套已是加密，但仍要补可编程扳机，并受宪法约束）",
+      "logic_family": "日线/4H 定方向的中线持仓（点位次要）+ 仅在巨大浮盈且不抬高杠杆的前提下加仓",
+      "direction_permission": [
+        "long",
+        "short"
+      ],
+      "disable_btc_4h_lock": false,
+      "core_edge_ported": "结合日线与 4H 结构判断延续或掉头，方向第一、点位第二。硬止损用最近 3–5 天日线或 4H 前高/前低。只在中线、浮盈已经很大、像单边时滚仓：加额不超过原仓一半，滚完实际杠杆不超过开仓时杠杆。短线模块本规格默认关闭。",
+      "hyperparameters": [
+        {
+          "name": "stop_lookback_days",
+          "value": 5,
+          "type": "int",
+          "domain": [
+            3,
+            4,
+            5
+          ],
+          "source": "original_range",
+          "fills_missing_field": null,
+          "meaning": "原文中线止损为最近 3 到 5 天日线或 4H 的前高/前低。默认取 5（给中线更大空间）。这是原文区间内的选择，不是臆造。"
+        },
+        {
+          "name": "entry_mode",
+          "value": "15m_resume_after_1h_pullback",
+          "type": "enum",
+          "domain": [
+            "15m_resume_after_1h_pullback"
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "ltf_entry_trigger：中线开仓缺乏可编程的 K 线/价位扳机，原文明确「点位其实不太重要」",
+          "meaning": "日线与 4H 方向一致后，等待 1H 出现一次逆方向收盘（回撤），但该回撤不得打掉中线结构止损；然后 15m 再收出与方向一致的收盘（多：close>open 且 close>前 15m 收盘；空相反），流过滤通过后，于下一根 15m 开盘入场。这是为回测补的扳机，不是原文。不把「三笔委托打满」的间距写成规则（间距原文缺失），改为一次打满，避免再造分批间距超参。"
+        },
+        {
+          "name": "pyramid_min_R",
+          "value": 3.0,
+          "type": "float",
+          "domain": [
+            2.0,
+            5.0
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「浮盈很大」没有可执行阈值",
+          "meaning": "仅当该中线单浮动净盈亏 >= pyramid_min_R * 100U，且 4H 仍与持仓同向、不像震荡（4H dir 仍非 0），才允许滚仓。默认 3.0R 是假设，不是原文。加仓数量 <= 0.5 * 原开仓数量；加完后 N_total/equity <= 开仓时的 lev，且仍 <= 10。加仓位置必须离最终止盈还有至少 1R 的空间（「一大段空间」的冻结执行定义=1R，回测不得再扫）。"
+        },
+        {
+          "name": "alt_remainder_target_R",
+          "value": 5.0,
+          "type": "float",
+          "domain": [
+            3.0,
+            5.0
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "中线止盈只给了 ETH 150 美元、BTC 4000 美元（1 点=1 美元）；其余 10 个币没有点位，不能编造点数",
+          "meaning": "BTC 剩余目标：|T-P| = 4000 美元。ETH：150 美元。其他币：alt_remainder_target_R * dist，默认 5.0（中线取宪法上限）。宪法仍在 1.5R 先平 50% 并保本——这覆盖了原文「不要赚一点就走」的一半仓位，必须在规格里标明冲突：原文希望整仓拿到大止盈，宪法强制先减半；剩余半仓才按 4000/150 或 5R 拿。"
+        }
+      ],
+      "adapter_assumptions": [
+        "中线可编程扳机 = 1H 回撤后 15m 顺势收盘（entry_mode）。",
+        "三笔委托间距缺失：改为一次打满，不发明挂单价差。",
+        "浮盈很大 = pyramid_min_R=3。",
+        "非 BTC/ETH 的大止盈 = 5R。",
+        "中线推保本原文未写成规则：仍执行宪法 1.5R 减半保本（与「整仓拿到大止盈」冲突，宪法优先作用于前半仓）。",
+        "「3 个点」与「3%」不换算；短线模块关闭。",
+        "「爆仓价前 1%–2%」止损不采用（依赖保证金与杠杆路径，且带「还有可再充的钱且心态稳」的主观条件）。只采用 3–5 天前高前低。",
+        "「日振幅超过 10 个点则降低杠杆」因「点」的单位与短线「3 个点」同样未决，本规格不把 10 个点换算成 10%，该条不执行。杠杆仍受宪法 10x 上限约束。"
+      ],
+      "not_ported": [
+        "短线模块（24h 内、杠杆 10–30 倍、止盈 2%–6%、止损「3 个点/3%」）默认关闭",
+        "本金分 5–10 份轮充、做到 3 倍必须提现（账户运营规则，不是开仓扳机；仓位由 R=100U 决定）",
+        "往亏损单加保证金（原文禁止，本规格同样禁止）",
+        "实际杠杆 35 倍红线（已被宪法 10x 覆盖）",
+        "不用技术指标：本规格只用结构高低点与实验室流过滤，不堆 EMA/ADX/布林"
+      ],
+      "layers": {
+        "strategic_4h": {
+          "structure_dir": "对已收盘日线与已收盘 4H，分别用 close pivot L=2 判断：最近枢轴高 > 再前枢轴高 且 最近枢轴低 > 再前枢轴低 → dir=+1；两者都更低 → dir=-1；否则 0。",
+          "trade_permission": "仅当 daily_dir == h4_dir 且两者都非 0 才允许开中线。这是对「感受日线/4H 强弱、判断延续或掉头」的可编程翻译（adapter）。",
+          "btc_lock": "非 BTC 启用共享锁。看盘资金面（ETF 流入、多空人数比）不作为本规格的硬条件（回测未必有稳定数据）。"
+        },
+        "campaign_1h": {
+          "pullback": "在允许开仓的方向上，等待至少一根 1H 收盘与方向相反（多头回撤：close<open 或 close<前 1H 收盘；空头相反），且该 1H 的不利极值尚未触及 planned_stop（见下）。这根回撤 1H 构成伏击圈。"
+        },
+        "tactical_15m": {
+          "trigger": "伏击圈内，15m 收盘回到方向一侧（多：close>open 且 close>close[t-1]；空对称），流过滤通过。下一根开盘一次打满。",
+          "flow": "共享流过滤器。",
+          "short_term_module": "disabled"
+        }
+      },
+      "stops_and_targets": {
+        "planned_stop": "做多：S = min(过去 stop_lookback_days 个已收盘日线的低点, 同一日历窗口内已收盘 4H 的低点)。做空：S = max(同期日线高点, 同期 4H 高点)。定好后不得反复改价，除非宪法把剩余仓止损移到开仓均价。",
+        "first_target_T1": "用于净盈亏比门的第一目标取宪法 1.5R。若 1.5R 的 net_RR<2.0 则拒单。注意：中线结构止损往往较远，0.8% 下限通常不是问题；若止损极远导致杠杆或目标不可达，拒单。",
+        "final_remainder": "BTC：剩余半仓目标 = P ± 4000。ETH：P ± 150。其他：P ± alt_remainder_target_R*dist。同时挂吊灯。先到先出。",
+        "pyramid": "满足 pyramid_min_R、方向仍在、加额<=一半、杠杆不升高、距最终目标>=1R。加仓本身也要过流过滤，且加完后整单若触硬止损，亏损合计仍按剩余风险计；不得使未保本同向风险违反 200U/2 币（滚仓是同一币同一单的加码，按同一持仓计，不加新币）。",
+        "no_panic": "利润回撤视为正常。未到硬止损不得因「开单后赚钱时间很少」或「浮亏到本金一半」提前砍（这两条原文只是观察，与「扛到止损」和宪法禁止恐慌砍仓冲突时，不以它们为出场规则）。"
+      },
+      "reject_if": [
+        "daily_dir 与 h4_dir 不一致或为 0",
+        "btc 锁或流过滤失败",
+        "宪法拒单",
+        "试图启用未换算的短线 3 点/3% 模块"
+      ]
+    },
+    {
+      "id": 6,
+      "spec_id": "umar_ashraf_session_reversal_short",
+      "source_playbook_id": 6,
+      "source_trader_tag": "Umar Ashraf",
+      "title": "Umar Ashraf 时段顶部反转：开盘上冲量能衰竭、在供给位被打回后做空",
+      "original_market": "美股早盘，观察 ES，主要做 SPY 看跌期权",
+      "logic_family": "限定在开盘后约一小时，等跳空后上冲时主动买减少并在关键供给位被打回后再做空",
+      "direction_permission": [
+        "short"
+      ],
+      "disable_btc_4h_lock": false,
+      "core_edge_ported": "不预测能涨到哪，而是等开盘后价格仍在上冲、但主动买越来越少，涨到近期供给位被打回再做空。三件事都出现才进场。不移植期权结构，只做对应永续。",
+      "hyperparameters": [
+        {
+          "name": "session_mode",
+          "value": "us_equity_open",
+          "type": "enum",
+          "domain": [
+            "us_equity_open",
+            "utc_00"
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "原文窗口是美东 9:30–11:00；加密无这一竞价开盘。期权到期与行权细节缺失，但不需要用超参去「补」期权——本策略直接改做永续。需要补的是时段定义。",
+          "meaning": "默认 us_equity_open：用 America/New_York 的 09:30 作为 session_open（自动处理夏令时，对应 UTC 13:30 或 14:30），等到 11:00 收工（窗口 90 分钟）。备选 utc_00 用 UTC 00:00 日线开盘同样等 10 分钟、交易 90 分钟。默认选美股开盘，是因为原文边是美股竞价驱动的冲高回落，不是 UTC 日线。这是 adapter，不是原文。"
+        },
+        {
+          "name": "min_gap_pct",
+          "value": 0.001,
+          "type": "float",
+          "domain": [
+            0.0005,
+            0.005
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「开盘几乎没有跳空就不做」，但加密在映射时段上的跳空幅度远小于股票隔夜跳空，原文没有加密口径",
+          "meaning": "gap = (session_open_price - prior_session_close) / prior_session_close。|gap| < min_gap_pct 视为几乎没有跳空，当天该窗口不做。优先低开：gap<0 更好；开盘价 < 前一交易日（UTC 日或前一美股日，见规则）最低价则加分但不作为硬条件（原文「更好」）。默认 0.001=0.1% 是假设，不是原文。"
+        },
+        {
+          "name": "supply_lookback_days",
+          "value": 5,
+          "type": "int",
+          "domain": [
+            3,
+            4,
+            5,
+            7
+          ],
+          "source": "adapter_assumption",
+          "fills_missing_field": "「前几天价格一碰就掉头的地方 / 最近几个交易日一直管用的供给区」没有天数",
+          "meaning": "供给区 = 过去 supply_lookback_days 个已收盘 UTC 日里，已确认的日线或 1H 高点枢轴（用 high，L=2），且该高点之后至少出现过一次明显掉头（其后有一根 1H close 低于该枢轴）。默认 5 天≈「前几天」，不是原文精确天数。"
+        },
+        {
+          "name": "remainder_target_R",
+          "value": 2.5,
+          "type": "float",
+          "domain": [
+            2.5,
+            3.0
+          ],
+          "source": "original",
+          "fills_missing_field": null,
+          "meaning": "原文目标一般是风险的 2.5 倍，最多 3 倍。因本策略边是约 90 分钟窗口，剩余半仓不强制拿到宪法的 3R–5R（否则会把隔夜风险强加给一个早盘策略）。窗口结束必须收工平掉剩余。宪法 1.5R 减半保本在窗口内仍强制执行。默认 2.5 为原文「一般」。"
+        }
+      ],
+      "adapter_assumptions": [
+        "交易时段默认映射为美股现金开盘（America/New_York 09:30–11:00），不是期权、也不是黄金。",
+        "min_gap_pct=0.001 作为「几乎没有跳空」的加密口径。",
+        "供给区回看 5 日。",
+        "主动买/主动卖用 15m CVD（原文是 5 分钟图的主动买卖）；实验室战术层是 15m，不另开 5m 周期。",
+        "非 BTC 品种：量能衰竭条件必须在 BTC 与本币上同时成立（把原文「看 ES 下 SPY」映射为「看 BTC 下山寨」）。这是结构假设，数值已包含在上述超参中。",
+        "SPY 期权到期、行权、delta：明确不移植、不编造。"
+      ],
+      "not_ported": [
+        "SPY 看跌期权的合约选择（到期日、行权价、delta）",
+        "用 ES 下单单位与期权权利金盈亏",
+        "新手账户 0.5%–1%、1000 美元亏 5–10 美元的账户百分比（被 R=100U 取代）",
+        "「一个月下单不超过十天」作为硬过滤（没有可编程日历习惯，只作为注释，不执行）"
+      ],
+      "layers": {
+        "strategic_4h": {
+          "role": "本策略不是趋势跟随。4H 层只预标记供给区，并执行 btc_4h_resonance_lock（做空要求 btc_4h_dir != +1）。",
+          "supply": "按 supply_lookback_days 标记供给位集合 {K1,K2,...}。"
+        },
+        "campaign_1h": {
+          "plan_levels": "开盘前（session_open 之前已收盘的 1H）把仍有效的供给位记入当日计划。若没有至少 1 个供给位，当日该策略不交易。",
+          "prior_day_range": "前一 UTC 日的 high/low/close，记为 Hy, Ly, Cy。若 session_mode=us_equity_open，前一「交易日」改用前一个纽约时段 09:30–16:00 的 high/low/close（该时段最后一根已收盘 15m 的 close 作为 Cy）。"
+        },
+        "tactical_15m": {
+          "session_open_price": "session_open 时刻之后第一根 15m 的开盘价（若 open 时刻不对齐 15m 边界，取覆盖该时刻的那根 15m 在该时刻后的第一笔可成交价；回测对齐：取 open 时刻刚好开始或之后第一根 15m 的 open）。",
+          "wait": "开盘后至少等 10 分钟再允许扳机（原文 7 到 10 分钟，取上限 10，属原文区间，不另占超参）。即 session_open+10min 之前的 15m 收盘不作为入场确认。",
+          "window_end": "session_open + 90 分钟（对应 11:00 收工）。之后不得新开，已开仓若仍持有则在窗口结束市价平掉。",
+          "condition_1_gap": "|gap| >= min_gap_pct。最好 gap<0；gap 使开盘价 < Ly 视为更好，但不是硬条件。若低开后价格直接向下连续两根 15m 收阴且无上冲，禁止追空（原文：低开后直接往下砸不要追，通常还会弹回来）。",
+          "condition_2_rally_drying": "开盘后出现一段上冲：至少 2 根 15m 的 high 逐步上移。上冲各根的 volume 单调递减（一根比一根少），且 cvd_bar 单调递减（主动买越来越少）。若 CVD 缺失，则只用成交量递减，不得编造 CVD。交易非 BTC 时，BTC 在同一窗口也必须满足成交量递减（及 CVD 递减，若有）。看不清（上冲不足 2 根，或量能不递减）则不做。",
+          "condition_3_reject_supply": "上冲触及至少一个计划供给位（15m high >= K）后又被打回：15m close < K。",
+          "all_three": "三件事都出现才进场，有一件不清楚就不做。确认棒为满足 condition_3 的那根已收盘 15m，且此时 1、2 已成立。流过滤通过后，下一根开盘做空。",
+          "skips": [
+            "价格推来推去：窗口内截至决策时，15m 高低都留在前一日 [Ly,Hy] 内，且从未触及任何供给位 → 不做（对应「一直在前一天最高最低之间走」与「更偏来回」）。",
+            "开盘几乎没有跳空：|gap|<min_gap_pct。",
+            "已知高影响事件（如 FOMC 公布日）：若回测提供事件表，则该日 session 前 2 小时不交易、公布后 1–2 小时只看不做；无事件表时本条不执行，不得假装有日历。",
+            "当日该策略已连续亏损 3 笔，或当日已做满 3 笔：不再开新单（原文「三四笔」取 3，「一天最多三笔」）。",
+            "一笔结束后 10 分钟内不新开（回测：跳过下一根 15m）。"
+          ],
+          "no_long_on_this_setup": "记下调头位置留给次日供给区，不在当天底部用本策略做多。"
+        }
+      },
+      "stops_and_targets": {
+        "hard_stop": "S = max(被触及的供给位 K, 上冲拒绝那根 15m 的 high)。价格重新站回 K 之上（15m close > K）或继续创新高（15m high 高于入场后的新高扫荡，即突破拒绝高点）则马上走——回测以 hard_stop 触达或收盘站回为出场。",
+        "first_target_T1": "min(宪法 1.5R 的价格, 当日截至当时的最低价, session_open_price)。net_RR 门用「目标一般 2.5R」中更近且仍 >=2.0 净盈亏比的结构：若到 session_open 或当日低点的净盈亏比 >=2.0，T1 取其中较近者；否则 T1 取 2.5R（remainder_target_R）用于门控，若仍 <2.0 则拒单。",
+        "management": "窗口内触及 1.5R 先平 50% 并保本。另：突然一根带明显放量（volume >= 2 * 前 20 根 15m 均量）的大阴线（close<open 且实体覆盖至少前 3 根中位实体的 2 倍）砸下来，先平剩余的一半以上（执行：再平剩余仓的 50%，即总仓还剩 25% 如果已经 1.5R 减过一次，或直接平 50% 如果尚未减）。横住（随后 15m 实体变小且出现 cvd_bar>=0）则把余仓全平，不要嫌止盈少。若又慢慢涨回供给区且条件 2、3 再次成立，允许在窗口与当日 3 笔上限内再空一次。窗口结束全部平掉。放量倍数 2 与「大阴线」实体倍数 2 为「很大成交量的大阴线」的冻结执行定义，回测不得再扫。",
+        "no_overnight": "不把剩余半仓拖到 3R–5R 如果那会越过 window_end。"
+      },
+      "reject_if": [
+        "三条件不齐",
+        "跳空不足、低开直接砸、或处于 skip 列表",
+        "btc 锁或流过滤失败",
+        "宪法拒单"
+      ]
+    }
+  ],
+  "not_ported_global": [
+    "黄金美元点数（如止损两三美元、4141/4136）不作为距离规则。",
+    "DAX/美油的 15 点、200 点、800 点不移植。",
+    "SPY 期权到期、行权价、delta 不移植；本规格只做 12 个永续。",
+    "老恶魔短线模块「3 个点」与 LabSpeculation「3%」未换算，短线模块默认关闭。",
+    "不得修改现网/纸盘代码与数据库，不得提交 laopan-* 开仓单。本文件只写在 /workspace/quant_overnight_lab/。"
+  ],
+  "hyperparameter_index": [
+    {
+      "id": 1,
+      "spec_id": "mr_t_snr_reclaim",
+      "n_hypers": 4,
+      "hyperparameters": [
+        {
+          "name": "swing_pivot_len",
+          "value": 2,
+          "source": "adapter_assumption",
+          "fills_missing_field": "htf_direction_rules 未给出「前面尖顶尖底」的确认宽度"
+        },
+        {
+          "name": "stop_buffer_atr_mult",
+          "value": 0.1,
+          "source": "adapter_assumption",
+          "fills_missing_field": "hard_stop：假突破收回入场后的精确止损位置"
+        },
+        {
+          "name": "remainder_target_R",
+          "value": 4.0,
+          "source": "adapter_assumption",
+          "fills_missing_field": "take_profit_and_breakeven：赚到 2.5 倍止损后剩余仓位的推保本与最终止盈，原文未写"
+        },
+        {
+          "name": "key_engulf_timeframe",
+          "value": "1H",
+          "source": "adapter_assumption",
+          "fills_missing_field": "原文未写清吞没/关键位画在哪一根大周期上，只写定方向后找关键位，再切到 15 分钟以下"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "spec_id": "kyle_williams_climax_short",
+      "n_hypers": 4,
+      "hyperparameters": [
+        {
+          "name": "climax_min_return",
+          "value": 0.8,
+          "source": "original_for_small_caps + adapter_assumption_for_majors",
+          "fills_missing_field": "大市值品种的泡沫阈值（原文明确要求自行回测，不套用小盘 80%–100%）"
+        },
+        {
+          "name": "volume_climax_ratio",
+          "value": 2.0,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「天量」没有可编程倍数。案例 OPEN 约 2 亿到 20 亿是个例，禁止当成规则。"
+        },
+        {
+          "name": "tp1_day_drop_fraction",
+          "value": 0.1,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「第一目标是当日跌幅的 10%」口径未定义（是标的跌 10%，还是当日已实现波幅的 10%）"
+        },
+        {
+          "name": "left_probe_risk_frac",
+          "value": 0.3,
+          "source": "adapter_assumption",
+          "fills_missing_field": "单笔仓位/风险百分比（只写仓位一定要小）"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "spec_id": "patrick_till_pbd",
+      "n_hypers": 4,
+      "hyperparameters": [
+        {
+          "name": "va_window",
+          "value": "previous_completed_utc_week",
+          "source": "adapter_assumption",
+          "fills_missing_field": "长文写「上周价值区」，图写「看周线的成交量分布」，是否必须用上一完整周未写死"
+        },
+        {
+          "name": "approach_clearance_hours",
+          "value": 72,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「从远处打过来」「前几天刚到过的不用」中「前几天/远处」未定量"
+        },
+        {
+          "name": "session_hours",
+          "value": 8,
+          "source": "adapter_assumption",
+          "fills_missing_field": "假突破「最好同一交易时段内出去又回来」；加密无期货交易时段"
+        },
+        {
+          "name": "impulse_min_atr_mult",
+          "value": 1.0,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「一口气走过来的推动」没有最短长度"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "spec_id": "bnf_25d_bias_mean_reversion",
+      "n_hypers": 4,
+      "hyperparameters": [
+        {
+          "name": "bear_bias_threshold",
+          "value": 0.35,
+          "source": "original_range_with_safer_default",
+          "fills_missing_field": "板块阈值在日股是 22%–60% 不等；加密 12 币没有原文板块表，需一个可调阈值。20% 是「至少看」的下限，35% 是原文「比较安全的买入水平」。"
+        },
+        {
+          "name": "regime_rule",
+          "value": "btc_daily_close_vs_sma25",
+          "source": "adapter_assumption",
+          "fills_missing_field": "如何判断所处是熊市还是牛市，原文靠对市场的「感觉」，没有可编程规则"
+        },
+        {
+          "name": "stop_ref",
+          "value": "1h_close_pivot_low",
+          "source": "adapter_assumption",
+          "fills_missing_field": "hard_stop：熊市/牛市均未给出可计算止损位置或百分比"
+        },
+        {
+          "name": "tp_mean_reversion_frac",
+          "value": 0.8,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「吃八分饱」未定义成回到 25 日线的某一百分比；牛市「几天或几周后卖掉」也未定量；无推保本"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "spec_id": "laoemo_midtrend_pyramid",
+      "n_hypers": 4,
+      "hyperparameters": [
+        {
+          "name": "stop_lookback_days",
+          "value": 5,
+          "source": "original_range",
+          "fills_missing_field": null
+        },
+        {
+          "name": "entry_mode",
+          "value": "15m_resume_after_1h_pullback",
+          "source": "adapter_assumption",
+          "fills_missing_field": "ltf_entry_trigger：中线开仓缺乏可编程的 K 线/价位扳机，原文明确「点位其实不太重要」"
+        },
+        {
+          "name": "pyramid_min_R",
+          "value": 3.0,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「浮盈很大」没有可执行阈值"
+        },
+        {
+          "name": "alt_remainder_target_R",
+          "value": 5.0,
+          "source": "adapter_assumption",
+          "fills_missing_field": "中线止盈只给了 ETH 150 美元、BTC 4000 美元（1 点=1 美元）；其余 10 个币没有点位，不能编造点数"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "spec_id": "umar_ashraf_session_reversal_short",
+      "n_hypers": 4,
+      "hyperparameters": [
+        {
+          "name": "session_mode",
+          "value": "us_equity_open",
+          "source": "adapter_assumption",
+          "fills_missing_field": "原文窗口是美东 9:30–11:00；加密无这一竞价开盘。期权到期与行权细节缺失，但不需要用超参去「补」期权——本策略直接改做永续。需要补的是时段定义。"
+        },
+        {
+          "name": "min_gap_pct",
+          "value": 0.001,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「开盘几乎没有跳空就不做」，但加密在映射时段上的跳空幅度远小于股票隔夜跳空，原文没有加密口径"
+        },
+        {
+          "name": "supply_lookback_days",
+          "value": 5,
+          "source": "adapter_assumption",
+          "fills_missing_field": "「前几天价格一碰就掉头的地方 / 最近几个交易日一直管用的供给区」没有天数"
+        },
+        {
+          "name": "remainder_target_R",
+          "value": 2.5,
+          "source": "original",
+          "fills_missing_field": null
+        }
+      ]
+    }
+  ],
+  "adapter_assumption_index": [
+    {
+      "id": 1,
+      "spec_id": "mr_t_snr_reclaim",
+      "adapter_assumptions": [
+        "定方向周期缺失：映射为 4H（实验室战略层，非原文周期）。",
+        "尖顶尖底确认宽度缺失：用 swing_pivot_len（默认 2）的收盘枢轴。",
+        "吞没周期缺失：用 1H 吞没开盘价当关键位（key_engulf_timeframe）。",
+        "收回后硬止损缺失：止损=扫荡极值之外 stop_buffer_atr_mult*ATR14_15m，不是「两三美元」。",
+        "剩余仓位止盈缺失：宪法 1.5R 减半保本 + remainder_target_R=4。"
+      ]
+    },
+    {
+      "id": 2,
+      "spec_id": "kyle_williams_climax_short",
+      "adapter_assumptions": [
+        "泡沫阈值：主流币必须把 climax_min_return 当超参回测，不得直接宣布 80% 适用。",
+        "天量：volume_climax_ratio，默认 2.0。",
+        "当日跌幅 10%：T1 = entry - 0.10 * (day_high - prior_day_close)。",
+        "左侧「一点点仓」：left_probe_risk_frac=0.30。",
+        "推保本原文没有：使用宪法 1.5R 减半保本。",
+        "「日」= UTC 00:00 日线（加密 24h，无美股交易日）。"
+      ]
+    },
+    {
+      "id": 3,
+      "spec_id": "patrick_till_pbd",
+      "adapter_assumptions": [
+        "价值区窗口默认 previous_completed_utc_week（处理「上周」vs「周线 VP」歧义）。",
+        "「远处/前几天」= approach_clearance_hours=72。",
+        "同一交易时段 = UTC 8 小时三段。",
+        "推动最小长度 = 1.0*ATR14_15m。",
+        "PbD 英文全称原文未给，回测不需要，不编造全称。"
+      ]
+    },
+    {
+      "id": 4,
+      "spec_id": "bnf_25d_bias_mean_reversion",
+      "adapter_assumptions": [
+        "牛熊状态 = BTC 日线收盘相对其 SMA(25)。",
+        "加密无板块表：只用单一可调阈值 bear_bias_threshold，默认 0.35；20% 仅作观察线，不作默认触发。",
+        "硬止损 = 入场前 1H 收盘枢轴低点。",
+        "吃八分饱 = 回补入场时乖离的 80%。",
+        "全面崩塌的「新临界点」原文没有：用已有阈值派生，见 collapse 规则，不新增超参。",
+        "牛市滞涨：不用自编板块分类，用 25 日收益在 12 币中的分位定义 leader/laggard。",
+        "小周期扳机原文没有：用 15m 收回/吞没 + 流过滤（实验室战术层）。"
+      ]
+    },
+    {
+      "id": 5,
+      "spec_id": "laoemo_midtrend_pyramid",
+      "adapter_assumptions": [
+        "中线可编程扳机 = 1H 回撤后 15m 顺势收盘（entry_mode）。",
+        "三笔委托间距缺失：改为一次打满，不发明挂单价差。",
+        "浮盈很大 = pyramid_min_R=3。",
+        "非 BTC/ETH 的大止盈 = 5R。",
+        "中线推保本原文未写成规则：仍执行宪法 1.5R 减半保本（与「整仓拿到大止盈」冲突，宪法优先作用于前半仓）。",
+        "「3 个点」与「3%」不换算；短线模块关闭。",
+        "「爆仓价前 1%–2%」止损不采用（依赖保证金与杠杆路径，且带「还有可再充的钱且心态稳」的主观条件）。只采用 3–5 天前高前低。",
+        "「日振幅超过 10 个点则降低杠杆」因「点」的单位与短线「3 个点」同样未决，本规格不把 10 个点换算成 10%，该条不执行。杠杆仍受宪法 10x 上限约束。"
+      ]
+    },
+    {
+      "id": 6,
+      "spec_id": "umar_ashraf_session_reversal_short",
+      "adapter_assumptions": [
+        "交易时段默认映射为美股现金开盘（America/New_York 09:30–11:00），不是期权、也不是黄金。",
+        "min_gap_pct=0.001 作为「几乎没有跳空」的加密口径。",
+        "供给区回看 5 日。",
+        "主动买/主动卖用 15m CVD（原文是 5 分钟图的主动买卖）；实验室战术层是 15m，不另开 5m 周期。",
+        "非 BTC 品种：量能衰竭条件必须在 BTC 与本币上同时成立（把原文「看 ES 下 SPY」映射为「看 BTC 下山寨」）。这是结构假设，数值已包含在上述超参中。",
+        "SPY 期权到期、行权、delta：明确不移植、不编造。"
+      ]
+    }
+  ],
+  "validation": {
+    "max_hypers_per_strategy": 4,
+    "hypers_counts": {
+      "mr_t_snr_reclaim": 4,
+      "kyle_williams_climax_short": 4,
+      "patrick_till_pbd": 4,
+      "bnf_25d_bias_mean_reversion": 4,
+      "laoemo_midtrend_pyramid": 4,
+      "umar_ashraf_session_reversal_short": 4
+    },
+    "all_within_limit": true,
+    "lagging_indicator_budget": "单套策略除价格结构外，不堆叠超过 4 个滞后技术指标。本规格各套实际用到的滞后工具：共享 ATR(14) 仅用于宪法吊灯/部分缓冲；BNF 的 SMA(25) 是原文尺子；Patrick 的 VP 是成交量分布不是滞后均线族。禁止再叠加 EMA+ADX+布林+VWAP 等凑层。"
+  }
+}

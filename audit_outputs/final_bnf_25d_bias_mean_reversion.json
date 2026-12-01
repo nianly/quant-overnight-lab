@@ -1,0 +1,411 @@
+{
+  "spec_id": "bnf_25d_bias_mean_reversion",
+  "title": "BNF 25日乖离率：熊市买系统性超卖，牛市买滞涨联动币",
+  "hypers_locked": {
+    "bear_bias_threshold": 0.35,
+    "regime_rule": "btc_daily_close_vs_sma25",
+    "stop_ref": "1h_close_pivot_low",
+    "tp_mean_reversion_frac": 0.8
+  },
+  "is_source_file": "audit_outputs/is2_bnf_25d_bias_mean_reversion.json",
+  "IS": {
+    "n_signals": 11,
+    "n_degraded_signals": 11,
+    "missing_counts": {
+      "OI": 11,
+      "degraded_signals": 11
+    },
+    "flow_stats": {
+      "calls": 1000,
+      "allow": 881,
+      "reject": 119,
+      "degraded_oi": 1000,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 119,
+      "reject_oi_cvd_combo": 0
+    },
+    "diag": {
+      "warmup": 28992,
+      "stop_above": 128,
+      "no_t1_space": 608,
+      "camp_fail_bull": 6376,
+      "bull_btc_ret_not_pos": 8064,
+      "flow_long_crowded_funding_gt_p90": 119,
+      "btc_lock": 3312,
+      "const_raw_d<0.008": 93,
+      "const_net_rr=1.04<2.0": 2,
+      "const_net_rr=1.02<2.0": 1,
+      "signal": 11,
+      "mode_bull_laggard": 11,
+      "const_net_rr=1.84<2.0": 1,
+      "const_net_rr=1.69<2.0": 1,
+      "const_net_rr=1.91<2.0": 1,
+      "const_net_rr=1.60<2.0": 1,
+      "const_net_rr=0.24<2.0": 1,
+      "const_net_rr=0.06<2.0": 2,
+      "const_net_rr=0.09<2.0": 2,
+      "const_net_rr=0.08<2.0": 1,
+      "const_net_rr=0.53<2.0": 1,
+      "const_net_rr=0.31<2.0": 1,
+      "const_net_rr=0.70<2.0": 2,
+      "const_net_rr=0.75<2.0": 1,
+      "const_net_rr=0.57<2.0": 1,
+      "const_net_rr=0.41<2.0": 1,
+      "const_net_rr=1.05<2.0": 2,
+      "const_net_rr=0.30<2.0": 2,
+      "const_net_rr=1.44<2.0": 1,
+      "const_net_rr=0.05<2.0": 1,
+      "const_net_rr=0.11<2.0": 2,
+      "const_net_rr=-0.10<2.0": 1,
+      "const_net_rr=0.20<2.0": 1,
+      "const_net_rr=0.15<2.0": 1,
+      "const_net_rr=0.36<2.0": 1,
+      "const_net_rr=0.04<2.0": 2,
+      "const_net_rr=0.18<2.0": 1,
+      "const_net_rr=1.15<2.0": 1,
+      "const_net_rr=0.82<2.0": 1,
+      "const_net_rr=1.03<2.0": 1,
+      "const_net_rr=0.98<2.0": 1,
+      "const_net_rr=1.07<2.0": 1,
+      "const_net_rr=1.24<2.0": 1,
+      "raw": 11,
+      "after_rs_select": 11
+    },
+    "metrics": {
+      "label": "IS:bnf_25d_bias_mean_reversion",
+      "n_closed": 6,
+      "n_open_end": 0,
+      "n_rejected": 5,
+      "n_signals_filled_events": 6,
+      "expectancy_R": -0.9051558688833333,
+      "profit_factor": 0.0,
+      "profit_factor_numeric": 0.0,
+      "max_dd_R": 5.4309352133,
+      "max_dd_usd": 543.0935213299999,
+      "sum_pnl_usd": -543.09352133,
+      "sum_R": -5.4309352133,
+      "n_wins": 0,
+      "n_losses": 6,
+      "n_flats": 0,
+      "win_rate": 0.0,
+      "avg_win_R": null,
+      "avg_loss_R": -0.9051558688833333,
+      "fees_usd": 45.396204,
+      "funding_usd": -4.04049171,
+      "realized_pnl_usd_engine": -565.90782933,
+      "equity_end": 49434.09217067,
+      "coins_traded": [
+        "AAVE",
+        "HYPE"
+      ],
+      "n_coins_traded": 2,
+      "n_coins_positive": 0,
+      "pos_coin_fraction": 0.0,
+      "pnl_by_coin": {
+        "AAVE": -90.7929,
+        "HYPE": -452.3006
+      },
+      "reject_reasons_top": {
+        "same_logic_risk_cap": 5
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "OOS": {
+    "n_candidates": 8,
+    "n_signals": 8,
+    "n_degraded_signals": 8,
+    "missing_counts": {
+      "OI": 8,
+      "degraded_signals": 8
+    },
+    "flow_stats": {
+      "calls": 204,
+      "allow": 188,
+      "reject": 16,
+      "degraded_oi": 204,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 16,
+      "reject_oi_cvd_combo": 0
+    },
+    "diag": {
+      "no_t1_space": 137,
+      "camp_fail_bull": 1408,
+      "stop_above": 13,
+      "bull_btc_ret_not_pos": 1152,
+      "const_raw_d<0.008": 16,
+      "const_net_rr=1.82<2.0": 1,
+      "signal": 8,
+      "mode_bull_laggard": 8,
+      "const_net_rr=1.79<2.0": 1,
+      "const_net_rr=1.46<2.0": 1,
+      "const_net_rr=1.98<2.0": 1,
+      "const_net_rr=1.58<2.0": 1,
+      "const_net_rr=1.02<2.0": 2,
+      "const_net_rr=1.67<2.0": 1,
+      "flow_long_crowded_funding_gt_p90": 16,
+      "const_net_rr=1.18<2.0": 1,
+      "const_net_rr=0.21<2.0": 1,
+      "const_net_rr=1.51<2.0": 1,
+      "const_net_rr=1.76<2.0": 1,
+      "const_net_rr=0.80<2.0": 1,
+      "const_net_rr=1.29<2.0": 1,
+      "raw": 8,
+      "after_rs_select": 8
+    },
+    "metrics": {
+      "label": "OOS:bnf_25d_bias_mean_reversion",
+      "n_closed": 3,
+      "n_open_end": 0,
+      "n_rejected": 5,
+      "n_signals_filled_events": 3,
+      "expectancy_R": -0.3877074004666667,
+      "profit_factor": 0.35976702574732644,
+      "profit_factor_numeric": 0.35976702574732644,
+      "max_dd_R": 1.8167171142,
+      "max_dd_usd": 181.67171142,
+      "sum_pnl_usd": -116.31222014000001,
+      "sum_R": -1.1631222014,
+      "n_wins": 1,
+      "n_losses": 2,
+      "n_flats": 0,
+      "win_rate": 0.3333333333333333,
+      "avg_win_R": 0.6535949128,
+      "avg_loss_R": -0.9083585571,
+      "fees_usd": 21.26776187,
+      "funding_usd": -3.29420613,
+      "realized_pnl_usd_engine": -126.96914269,
+      "equity_end": 49873.03085731,
+      "coins_traded": [
+        "ETH",
+        "HYPE",
+        "ZEC"
+      ],
+      "n_coins_traded": 3,
+      "n_coins_positive": 1,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "ETH": -89.2346,
+        "HYPE": -92.4371,
+        "ZEC": 65.3595
+      },
+      "reject_reasons_top": {
+        "same_side_risk_hard_cap": 4,
+        "same_logic_risk_cap": 1
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "OOS_1_5x": {
+    "metrics": {
+      "label": "OOS_1.5x:bnf_25d_bias_mean_reversion",
+      "n_closed": 3,
+      "n_open_end": 0,
+      "n_rejected": 5,
+      "n_signals_filled_events": 3,
+      "expectancy_R": -0.37351353703333334,
+      "profit_factor": 0.3608377106233666,
+      "profit_factor_numeric": 0.3608377106233666,
+      "max_dd_R": 1.7531394291,
+      "max_dd_usd": 175.31394291,
+      "sum_pnl_usd": -112.05406111,
+      "sum_R": -1.1205406111,
+      "n_wins": 1,
+      "n_losses": 2,
+      "n_flats": 0,
+      "win_rate": 0.3333333333333333,
+      "avg_win_R": 0.6325988180000001,
+      "avg_loss_R": -0.87656971455,
+      "fees_usd": 20.53245451,
+      "funding_usd": -3.18739195,
+      "realized_pnl_usd_engine": -122.34247846,
+      "equity_end": 49877.65752154,
+      "coins_traded": [
+        "ETH",
+        "HYPE",
+        "ZEC"
+      ],
+      "n_coins_traded": 3,
+      "n_coins_positive": 1,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "ETH": -85.6935,
+        "HYPE": -89.6204,
+        "ZEC": 63.2599
+      },
+      "reject_reasons_top": {
+        "same_side_risk_hard_cap": 4,
+        "same_logic_risk_cap": 1
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "HL_native": {
+    "n_candidates": 7,
+    "n_signals": 7,
+    "n_degraded_signals": 7,
+    "missing_counts": {
+      "OI": 7,
+      "degraded_signals": 7
+    },
+    "flow_stats": {
+      "calls": 28,
+      "allow": 28,
+      "reject": 0,
+      "degraded_oi": 28,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 0,
+      "reject_oi_cvd_combo": 0
+    },
+    "diag": {
+      "bull_btc_ret_not_pos": 1152,
+      "const_raw_d<0.008": 11,
+      "signal": 7,
+      "mode_bull_laggard": 7,
+      "const_net_rr=1.80<2.0": 1,
+      "stop_above": 4,
+      "camp_fail_bull": 148,
+      "const_net_rr=1.54<2.0": 1,
+      "const_net_rr=1.60<2.0": 1,
+      "const_net_rr=1.06<2.0": 1,
+      "const_net_rr=1.04<2.0": 1,
+      "const_net_rr=1.76<2.0": 1,
+      "raw": 7,
+      "after_rs_select": 7
+    },
+    "metrics": {
+      "label": "HL:bnf_25d_bias_mean_reversion",
+      "n_closed": 2,
+      "n_open_end": 0,
+      "n_rejected": 5,
+      "n_signals_filled_events": 2,
+      "expectancy_R": -0.8997225626,
+      "profit_factor": 0.0,
+      "profit_factor_numeric": 0.0,
+      "max_dd_R": 1.7994451252,
+      "max_dd_usd": 179.94451252000002,
+      "sum_pnl_usd": -179.94451252,
+      "sum_R": -1.7994451252,
+      "n_wins": 0,
+      "n_losses": 2,
+      "n_flats": 0,
+      "win_rate": 0.0,
+      "avg_win_R": null,
+      "avg_loss_R": -0.8997225626,
+      "fees_usd": 15.99936504,
+      "funding_usd": -1.41485139,
+      "realized_pnl_usd_engine": -187.98257292,
+      "equity_end": 49812.01742708,
+      "coins_traded": [
+        "ETH",
+        "HYPE"
+      ],
+      "n_coins_traded": 2,
+      "n_coins_positive": 0,
+      "pos_coin_fraction": 0.0,
+      "pnl_by_coin": {
+        "ETH": -89.0903,
+        "HYPE": -90.8542
+      },
+      "reject_reasons_top": {
+        "same_side_risk_hard_cap": 3,
+        "same_logic_risk_cap": 2
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "HL_1_5x": {
+    "metrics": {
+      "label": "HL_1.5x:bnf_25d_bias_mean_reversion",
+      "n_closed": 2,
+      "n_open_end": 0,
+      "n_rejected": 5,
+      "n_signals_filled_events": 2,
+      "expectancy_R": -0.8651501316,
+      "profit_factor": 0.0,
+      "profit_factor_numeric": 0.0,
+      "max_dd_R": 1.7303002632,
+      "max_dd_usd": 173.03002632,
+      "sum_pnl_usd": -173.03002632,
+      "sum_R": -1.7303002632,
+      "n_wins": 0,
+      "n_losses": 2,
+      "n_flats": 0,
+      "win_rate": 0.0,
+      "avg_win_R": null,
+      "avg_loss_R": -0.8651501316,
+      "fees_usd": 15.38297127,
+      "funding_usd": -1.36178153,
+      "realized_pnl_usd_engine": -180.75841503,
+      "equity_end": 49819.24158497,
+      "coins_traded": [
+        "ETH",
+        "HYPE"
+      ],
+      "n_coins_traded": 2,
+      "n_coins_positive": 0,
+      "pos_coin_fraction": 0.0,
+      "pnl_by_coin": {
+        "ETH": -85.5091,
+        "HYPE": -87.5209
+      },
+      "reject_reasons_top": {
+        "same_side_risk_hard_cap": 3,
+        "same_logic_risk_cap": 2
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "gates": {
+    "all_pass": false,
+    "checks": {
+      "total_trades_ge_50": {
+        "value": 9,
+        "threshold": 50,
+        "pass": false
+      },
+      "oos_trades_ge_18": {
+        "value": 3,
+        "threshold": 18,
+        "pass": false
+      },
+      "oos_expectancy_gt_0.15R": {
+        "value": -0.3877074004666667,
+        "threshold": 0.15,
+        "pass": false
+      },
+      "oos_profit_factor_ge_1.35": {
+        "value": 0.35976702574732644,
+        "threshold": 1.35,
+        "pass": false
+      },
+      "oos_max_dd_le_8R": {
+        "value": 1.8167171142,
+        "threshold": 8.0,
+        "pass": true
+      },
+      "oos_pos_coin_frac_ge_0.5": {
+        "value": 0.3333333333333333,
+        "threshold": 0.5,
+        "pass": false
+      }
+    }
+  },
+  "promoted": false
+}

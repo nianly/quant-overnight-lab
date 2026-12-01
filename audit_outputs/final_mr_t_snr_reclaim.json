@@ -1,0 +1,468 @@
+{
+  "spec_id": "mr_t_snr_reclaim",
+  "title": "Mr. T 收盘价 SnR：4H 收盘突破定方向，1H 吞没开盘价为关键位，15m 假突破收回",
+  "hypers_locked": {
+    "swing_pivot_len": 4,
+    "stop_buffer_atr_mult": 0.5,
+    "remainder_target_R": 4.0,
+    "key_engulf_timeframe": "1H"
+  },
+  "is_source_file": "audit_outputs/is2_mr_t_snr_reclaim.json",
+  "IS": {
+    "n_signals": 346,
+    "n_degraded_signals": 346,
+    "missing_counts": {
+      "OI": 346,
+      "degraded_signals": 346
+    },
+    "flow_stats": {
+      "calls": 4083,
+      "allow": 3725,
+      "reject": 358,
+      "degraded_oi": 4083,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 358,
+      "reject_oi_cvd_combo": 0
+    },
+    "diag": {
+      "no_dir": 2008,
+      "key_replaced": 50960,
+      "const_raw_d<0.008": 2904,
+      "signal": 443,
+      "sweep_ttl": 166,
+      "dup_key": 378,
+      "flow_short_crowded_funding_lt_p10": 234,
+      "flow_long_crowded_funding_gt_p90": 124,
+      "btc_lock": 22588,
+      "no_key_side": 40,
+      "raw": 443,
+      "after_rs_select": 346
+    },
+    "metrics": {
+      "label": "IS:mr_t_snr_reclaim",
+      "n_closed": 303,
+      "n_open_end": 2,
+      "n_rejected": 41,
+      "n_signals_filled_events": 305,
+      "expectancy_R": -0.13283658368316834,
+      "profit_factor": 0.7803819240075477,
+      "profit_factor_numeric": 0.7803819240075477,
+      "max_dd_R": 54.00474595340003,
+      "max_dd_usd": 5400.474595340003,
+      "sum_pnl_usd": -4024.9484856000004,
+      "sum_R": -40.249484856,
+      "n_wins": 102,
+      "n_losses": 201,
+      "n_flats": 0,
+      "win_rate": 0.33663366336633666,
+      "avg_win_R": 1.4021654875127454,
+      "avg_loss_R": -0.911792858618408,
+      "fees_usd": 2058.17039895,
+      "funding_usd": -68.14617955,
+      "realized_pnl_usd_engine": -5057.49032925,
+      "equity_end": 44870.42260942,
+      "coins_traded": [
+        "AAVE",
+        "ADA",
+        "AVAX",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "HYPE",
+        "LINK",
+        "SOL",
+        "XRP",
+        "ZEC"
+      ],
+      "n_coins_traded": 12,
+      "n_coins_positive": 4,
+      "pos_coin_fraction": 0.3333333333333333,
+      "pnl_by_coin": {
+        "AAVE": -1131.8596,
+        "ADA": 392.2227,
+        "AVAX": 449.6072,
+        "BNB": -100.8474,
+        "BTC": -375.7736,
+        "DOGE": 196.3379,
+        "ETH": -313.3589,
+        "HYPE": -1080.9923,
+        "LINK": -551.2524,
+        "SOL": -599.367,
+        "XRP": 259.6606,
+        "ZEC": -1169.3257
+      },
+      "reject_reasons_top": {
+        "correlated_exposure": 16,
+        "same_side_risk_hard_cap": 13,
+        "same_logic_risk_cap": 12
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "OOS": {
+    "n_candidates": 154,
+    "n_signals": 154,
+    "n_degraded_signals": 72,
+    "missing_counts": {
+      "OI": 72,
+      "degraded_signals": 72
+    },
+    "flow_stats": {
+      "calls": 1703,
+      "allow": 1448,
+      "reject": 255,
+      "degraded_oi": 800,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 183,
+      "reject_oi_cvd_combo": 72
+    },
+    "diag": {
+      "key_replaced": 25923,
+      "const_raw_d<0.008": 1131,
+      "sweep_ttl": 70,
+      "signal": 188,
+      "flow_short_crowded_funding_lt_p10": 173,
+      "dup_key": 129,
+      "flow_reject_short_Q1_and_cvd_not_ok": 62,
+      "btc_lock": 14660,
+      "flow_long_crowded_funding_gt_p90": 10,
+      "flow_reject_long_Q3_and_cvd_not_ok": 10,
+      "raw": 188,
+      "after_rs_select": 154
+    },
+    "metrics": {
+      "label": "OOS:mr_t_snr_reclaim",
+      "n_closed": 139,
+      "n_open_end": 1,
+      "n_rejected": 13,
+      "n_signals_filled_events": 140,
+      "expectancy_R": -0.04306878574532372,
+      "profit_factor": 0.9240551472257189,
+      "profit_factor_numeric": 0.9240551472257189,
+      "max_dd_R": 22.7610580667,
+      "max_dd_usd": 2276.1058066699998,
+      "sum_pnl_usd": -598.65612186,
+      "sum_R": -5.9865612186,
+      "n_wins": 52,
+      "n_losses": 87,
+      "n_flats": 0,
+      "win_rate": 0.37410071942446044,
+      "avg_win_R": 1.4007919274384617,
+      "avg_loss_R": -0.9060659936252875,
+      "fees_usd": 951.33301245,
+      "funding_usd": 27.06853622,
+      "realized_pnl_usd_engine": -998.0762874,
+      "equity_end": 49141.87279119,
+      "coins_traded": [
+        "AAVE",
+        "ADA",
+        "AVAX",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "HYPE",
+        "LINK",
+        "SOL",
+        "XRP",
+        "ZEC"
+      ],
+      "n_coins_traded": 12,
+      "n_coins_positive": 6,
+      "pos_coin_fraction": 0.5,
+      "pnl_by_coin": {
+        "AAVE": -684.5552,
+        "ADA": 232.6813,
+        "AVAX": -662.782,
+        "BNB": -179.3053,
+        "BTC": 346.4142,
+        "DOGE": -281.9813,
+        "ETH": 30.0898,
+        "HYPE": -242.2801,
+        "LINK": 431.5936,
+        "SOL": -497.3964,
+        "XRP": 219.9011,
+        "ZEC": 688.9642
+      },
+      "reject_reasons_top": {
+        "correlated_exposure": 6,
+        "same_side_risk_hard_cap": 5,
+        "same_logic_risk_cap": 2
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "OOS_1_5x": {
+    "metrics": {
+      "label": "OOS_1.5x:mr_t_snr_reclaim",
+      "n_closed": 139,
+      "n_open_end": 1,
+      "n_rejected": 13,
+      "n_signals_filled_events": 140,
+      "expectancy_R": -0.04085152096258995,
+      "profit_factor": 0.9254846027358367,
+      "profit_factor_numeric": 0.9254846027358367,
+      "max_dd_R": 21.8900536876,
+      "max_dd_usd": 2189.00536876,
+      "sum_pnl_usd": -567.8361413800001,
+      "sum_R": -5.678361413800001,
+      "n_wins": 52,
+      "n_losses": 87,
+      "n_flats": 0,
+      "win_rate": 0.37410071942446044,
+      "avg_win_R": 1.3562597205480769,
+      "avg_loss_R": -0.8759065158885058,
+      "fees_usd": 918.15925783,
+      "funding_usd": 26.10756186,
+      "realized_pnl_usd_engine": -950.99095189,
+      "equity_end": 49188.3498591,
+      "coins_traded": [
+        "AAVE",
+        "ADA",
+        "AVAX",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "HYPE",
+        "LINK",
+        "SOL",
+        "XRP",
+        "ZEC"
+      ],
+      "n_coins_traded": 12,
+      "n_coins_positive": 6,
+      "pos_coin_fraction": 0.5,
+      "pnl_by_coin": {
+        "AAVE": -661.2424,
+        "ADA": 227.3529,
+        "AVAX": -639.5278,
+        "BNB": -172.6517,
+        "BTC": 333.3266,
+        "DOGE": -273.0449,
+        "ETH": 27.5463,
+        "HYPE": -231.4082,
+        "LINK": 416.9837,
+        "SOL": -480.5845,
+        "XRP": 212.4144,
+        "ZEC": 672.9996
+      },
+      "reject_reasons_top": {
+        "correlated_exposure": 6,
+        "same_side_risk_hard_cap": 5,
+        "same_logic_risk_cap": 2
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "HL_native": {
+    "n_candidates": 128,
+    "n_signals": 128,
+    "n_degraded_signals": 49,
+    "missing_counts": {
+      "OI": 49,
+      "degraded_signals": 49
+    },
+    "flow_stats": {
+      "calls": 1368,
+      "allow": 1157,
+      "reject": 211,
+      "degraded_oi": 547,
+      "degraded_cvd": 0,
+      "degraded_funding": 0,
+      "all_missing_inconclusive": 0,
+      "reject_crowding": 145,
+      "reject_oi_cvd_combo": 66
+    },
+    "diag": {
+      "no_dir": 1048,
+      "key_replaced": 22627,
+      "const_raw_d<0.008": 901,
+      "flow_short_crowded_funding_lt_p10": 138,
+      "signal": 151,
+      "dup_key": 105,
+      "sweep_ttl": 65,
+      "flow_reject_long_Q3_and_cvd_not_ok": 11,
+      "flow_reject_short_Q1_and_cvd_not_ok": 55,
+      "btc_lock": 11504,
+      "flow_long_crowded_funding_gt_p90": 7,
+      "raw": 151,
+      "after_rs_select": 128
+    },
+    "metrics": {
+      "label": "HL:mr_t_snr_reclaim",
+      "n_closed": 112,
+      "n_open_end": 1,
+      "n_rejected": 14,
+      "n_signals_filled_events": 113,
+      "expectancy_R": 0.010744588416964287,
+      "profit_factor": 1.0195742671739374,
+      "profit_factor_numeric": 1.0195742671739374,
+      "max_dd_R": 14.907689663100001,
+      "max_dd_usd": 1490.76896631,
+      "sum_pnl_usd": 120.33939027000004,
+      "sum_R": 1.2033939027000002,
+      "n_wins": 44,
+      "n_losses": 68,
+      "n_flats": 0,
+      "win_rate": 0.39285714285714285,
+      "avg_win_R": 1.4245853840613636,
+      "avg_loss_R": -0.9040935734705884,
+      "fees_usd": 783.81734069,
+      "funding_usd": 25.90353169,
+      "realized_pnl_usd_engine": -195.38145497,
+      "equity_end": 49945.35975907,
+      "coins_traded": [
+        "AAVE",
+        "ADA",
+        "AVAX",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "HYPE",
+        "LINK",
+        "SOL",
+        "XRP",
+        "ZEC"
+      ],
+      "n_coins_traded": 12,
+      "n_coins_positive": 5,
+      "pos_coin_fraction": 0.4166666666666667,
+      "pnl_by_coin": {
+        "AAVE": -347.878,
+        "ADA": 275.2093,
+        "AVAX": -70.9152,
+        "BNB": -113.0065,
+        "BTC": 280.0772,
+        "DOGE": -124.9869,
+        "ETH": -58.5711,
+        "HYPE": -329.5291,
+        "LINK": 641.6043,
+        "SOL": -581.7452,
+        "XRP": 162.9004,
+        "ZEC": 387.1802
+      },
+      "reject_reasons_top": {
+        "correlated_exposure": 7,
+        "same_side_risk_hard_cap": 6,
+        "same_logic_risk_cap": 1
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "HL_1_5x": {
+    "metrics": {
+      "label": "HL_1.5x:mr_t_snr_reclaim",
+      "n_closed": 112,
+      "n_open_end": 1,
+      "n_rejected": 14,
+      "n_signals_filled_events": 113,
+      "expectancy_R": 0.010437856672321439,
+      "profit_factor": 1.0196825257523308,
+      "profit_factor_numeric": 1.0196825257523308,
+      "max_dd_R": 14.3528534447,
+      "max_dd_usd": 1435.28534447,
+      "sum_pnl_usd": 116.90399473000006,
+      "sum_R": 1.1690399473000006,
+      "n_wins": 44,
+      "n_losses": 68,
+      "n_flats": 0,
+      "win_rate": 0.39285714285714285,
+      "avg_win_R": 1.3764512159022726,
+      "avg_loss_R": -0.8734531404764707,
+      "fees_usd": 756.00284052,
+      "funding_usd": 25.02283538,
+      "realized_pnl_usd_engine": -185.23356087,
+      "equity_end": 49954.89209296,
+      "coins_traded": [
+        "AAVE",
+        "ADA",
+        "AVAX",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "HYPE",
+        "LINK",
+        "SOL",
+        "XRP",
+        "ZEC"
+      ],
+      "n_coins_traded": 12,
+      "n_coins_positive": 5,
+      "pos_coin_fraction": 0.4166666666666667,
+      "pnl_by_coin": {
+        "AAVE": -334.2224,
+        "ADA": 266.8596,
+        "AVAX": -71.1033,
+        "BNB": -108.9849,
+        "BTC": 269.719,
+        "DOGE": -123.1677,
+        "ETH": -57.4735,
+        "HYPE": -316.652,
+        "LINK": 617.3185,
+        "SOL": -559.8806,
+        "XRP": 157.1902,
+        "ZEC": 377.3011
+      },
+      "reject_reasons_top": {
+        "correlated_exposure": 7,
+        "same_side_risk_hard_cap": 6,
+        "same_logic_risk_cap": 1
+      },
+      "engine_notes": [
+        "same_side_risk_hard_cap=200 USD is the overnight-brief engine default; live paper config/risk_limits.json has max_same_side_risk_usd_hard_cap=0.0 (disabled). Pass EngineConfig(max_same_side_risk_usd=0) for paper-config parity."
+      ]
+    }
+  },
+  "gates": {
+    "all_pass": false,
+    "checks": {
+      "total_trades_ge_50": {
+        "value": 442,
+        "threshold": 50,
+        "pass": true
+      },
+      "oos_trades_ge_18": {
+        "value": 139,
+        "threshold": 18,
+        "pass": true
+      },
+      "oos_expectancy_gt_0.15R": {
+        "value": -0.04306878574532372,
+        "threshold": 0.15,
+        "pass": false
+      },
+      "oos_profit_factor_ge_1.35": {
+        "value": 0.9240551472257189,
+        "threshold": 1.35,
+        "pass": false
+      },
+      "oos_max_dd_le_8R": {
+        "value": 22.7610580667,
+        "threshold": 8.0,
+        "pass": false
+      },
+      "oos_pos_coin_frac_ge_0.5": {
+        "value": 0.5,
+        "threshold": 0.5,
+        "pass": true
+      }
+    }
+  },
+  "promoted": false
+}
