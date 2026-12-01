@@ -1,3 +1,5 @@
+审阅请用 [`slim-review`](https://github.com/nianly/quant-overnight-lab/tree/slim-review) 分支（已去掉行情与图表二进制）；完整数据在 [`full-backup`](https://github.com/nianly/quant-overnight-lab/tree/full-backup)。先读 `给反重力.md` 和 `00_MORNING_REPORT.md`。
+
 实验结论与给反重力的阅读入口见 [给反重力.md](给反重力.md) 和 [00_MORNING_REPORT.md](00_MORNING_REPORT.md)。
 
 # quant_overnight_lab
